@@ -365,27 +365,18 @@ def driver_dashboard(request):
             messages.success(request, f"Duty status updated to {driver_obj.get_status_display()}.")
             return redirect('driver-dashboard')
 
-        # Handle Trip Action (Accept/Complete/Cancel)
+        # Handle Trip Action (Accept/Complete/Cancel/Driver Response)
         booking_id = request.POST.get("booking_id")
-        action = request.POST.get("action")
+        action = request.POST.get("driver_response") or request.POST.get("response") or request.POST.get("action")
         if booking_id and action:
             booking = get_object_or_404(Booking, id=booking_id, taxi__driver=driver_obj)
-            if action in ["confirm", "accept"]:
-                booking.status = "Confirmed"
-                booking.save()
-                driver_obj.status = "ON_TRIP"
-                driver_obj.save()
-                messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to Confirmed. Safe driving!")
-            elif action == "complete":
-                booking.status = "Completed"
-                booking.save()
-                driver_obj.status = "AVAILABLE"
-                driver_obj.save()
+            booking.update_status_based_on_driver_response(action)
+            if action in ["confirm", "accept", "approve", "approved"]:
+                messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to {booking.status}. Safe driving!")
+            elif action in ["complete", "completed"]:
                 messages.success(request, f"Ride #BK-{booking.id} completed successfully! Fare recorded in wallet.")
-            elif action in ["cancel", "reject", "decline"]:
-                booking.status = "Cancelled"
-                booking.save()
-                messages.warning(request, f"Ride #BK-{booking.id} has been marked as Rejected/Cancelled.")
+            elif action in ["cancel", "reject", "decline", "rejected"]:
+                messages.warning(request, f"Ride #BK-{booking.id} has been marked as {booking.status}.")
             return redirect('driver-dashboard')
 
     # Fetch assigned taxis for this driver
@@ -456,25 +447,16 @@ def driver_bookings(request):
     # Handle Trip Action (Accept/Complete/Cancel)
     if request.method == "POST":
         booking_id = request.POST.get("booking_id")
-        action = request.POST.get("action")
+        action = request.POST.get("driver_response") or request.POST.get("response") or request.POST.get("action")
         if booking_id and action:
             booking = get_object_or_404(Booking, id=booking_id, taxi__driver=driver_obj)
-            if action in ["confirm", "accept"]:
-                booking.status = "Approved"
-                booking.save()
-                driver_obj.status = "ON_TRIP"
-                driver_obj.save()
-                messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to Approved.")
-            elif action == "complete":
-                booking.status = "Completed"
-                booking.save()
-                driver_obj.status = "AVAILABLE"
-                driver_obj.save()
+            booking.update_status_based_on_driver_response(action)
+            if action in ["confirm", "accept", "approve", "approved"]:
+                messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to {booking.status}.")
+            elif action in ["complete", "completed"]:
                 messages.success(request, f"Ride #BK-{booking.id} completed successfully! Fare recorded in wallet.")
-            elif action in ["cancel", "reject", "decline"]:
-                booking.status = "Cancelled"
-                booking.save()
-                messages.warning(request, f"Ride #BK-{booking.id} has been marked as Rejected/Cancelled.")
+            elif action in ["cancel", "reject", "decline", "rejected"]:
+                messages.warning(request, f"Ride #BK-{booking.id} has been marked as {booking.status}.")
             return redirect('driver-bookings')
 
     # Fetch bookings assigned to the logged-in driver
@@ -625,13 +607,9 @@ driver_pending_bookings = pending_bookings
 
 
 def accept_booking(request, booking_id):
-    """Task 64: Accept booking view (status -> Approved/Confirmed)."""
+    """Task 64 & Task 65: Accept booking view based on driver response (status -> Approved)."""
     booking = get_object_or_404(Booking, id=booking_id)
-    booking.status = "Approved"
-    booking.save()
-    if booking.taxi and hasattr(booking.taxi, 'driver') and booking.taxi.driver:
-        booking.taxi.driver.status = "ON_TRIP"
-        booking.taxi.driver.save()
+    booking.update_status_based_on_driver_response('Approved')
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
         return JsonResponse({
@@ -651,14 +629,9 @@ def accept_booking(request, booking_id):
 
 
 def reject_booking(request, booking_id):
-    """Task 64: Reject booking view (status -> Cancelled/Rejected)."""
+    """Task 64 & Task 65: Reject booking view based on driver response (status -> Rejected)."""
     booking = get_object_or_404(Booking, id=booking_id)
-    booking.status = "Cancelled"
-    booking.save()
-    if booking.taxi and hasattr(booking.taxi, 'driver') and booking.taxi.driver:
-        if booking.taxi.driver.status == "ON_TRIP":
-            booking.taxi.driver.status = "AVAILABLE"
-            booking.taxi.driver.save()
+    booking.update_status_based_on_driver_response('Rejected')
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
         return JsonResponse({
@@ -675,6 +648,54 @@ def reject_booking(request, booking_id):
     if request.session.get('is_driver'):
         return redirect('driver-bookings')
     return redirect('admin_bookings')
+
+
+
+def update_booking_status_based_on_driver_response(request, booking_id=None):
+    """Task 65: Update booking status based on driver response."""
+    bid = booking_id or request.POST.get("booking_id") or request.GET.get("booking_id")
+    driver_response = (
+        request.POST.get("driver_response") or 
+        request.POST.get("response") or 
+        request.POST.get("action") or 
+        request.POST.get("status") or
+        request.GET.get("driver_response") or
+        request.GET.get("response") or
+        request.GET.get("action") or
+        request.GET.get("status")
+    )
+
+    if not bid or not driver_response:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+            return JsonResponse({'success': False, 'error': 'Missing booking_id or driver_response'}, status=400)
+        messages.error(request, "Missing booking reference or driver response.")
+        return redirect(request.META.get('HTTP_REFERER', 'driver-bookings'))
+
+    booking = get_object_or_404(Booking, id=bid)
+    booking.update_status_based_on_driver_response(driver_response)
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+        return JsonResponse({
+            'success': True,
+            'booking_id': booking.id,
+            'driver_response': driver_response,
+            'status': booking.status,
+            'message': f"Booking #{booking.id} status updated to {booking.status} based on driver response."
+        })
+
+    messages.success(request, f"Booking #{booking.id} status updated to '{booking.status}' based on driver response ({driver_response}).")
+    referer = request.META.get('HTTP_REFERER')
+    if referer:
+        return redirect(referer)
+    if request.session.get('is_driver'):
+        return redirect('driver-bookings')
+    return redirect('admin_bookings')
+
+
+# Task 65: View aliases
+update_booking_status = update_booking_status_based_on_driver_response
+driver_response_view = update_booking_status_based_on_driver_response
+handle_driver_response_view = update_booking_status_based_on_driver_response
 
 def driver_login(request):
     if request.session.get("user_id") and request.session.get("is_driver"):

@@ -73,6 +73,14 @@ class Driver(models.Model):
         """Task 62: Filter bookings with 'Pending' status assigned to the logged-in driver."""
         return self.get_assigned_bookings().filter(status__iexact='Pending')
 
+    def update_booking_status(self, booking, response):
+        """Task 65: Update booking status based on driver response."""
+        if isinstance(booking, int):
+            booking = Booking.objects.get(id=booking, taxi__driver=self)
+        return booking.update_status_based_on_driver_response(response)
+
+    respond_to_booking = update_booking_status
+
     def __str__(self):
         return f"{self.name} (License: {self.license_number})"
 
@@ -175,24 +183,49 @@ class Booking(models.Model):
         self.save()
         return self
 
-    def accept(self):
-        """Task 64: Accept booking (status -> Approved)."""
-        self.status = 'Approved'
-        self.save()
-        if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
-            self.taxi.driver.status = 'ON_TRIP'
-            self.taxi.driver.save()
-        return self
-
-    def reject(self):
-        """Task 64: Reject booking (status -> Cancelled)."""
-        self.status = 'Cancelled'
-        self.save()
-        if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
-            if self.taxi.driver.status == 'ON_TRIP':
+    def update_status_based_on_driver_response(self, response):
+        """Task 65: Update booking status based on driver response (Accept/Reject/Approved/Rejected/Completed)."""
+        if not response:
+            return self
+        resp = str(response).strip().lower()
+        if resp in ['accept', 'accepted', 'approved', 'approve', 'confirm', 'confirmed']:
+            self.status = 'Approved'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+                self.taxi.driver.status = 'ON_TRIP'
+                self.taxi.driver.save()
+        elif resp in ['reject', 'rejected', 'decline', 'declined']:
+            self.status = 'Rejected'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+                if self.taxi.driver.status == 'ON_TRIP':
+                    self.taxi.driver.status = 'AVAILABLE'
+                    self.taxi.driver.save()
+        elif resp in ['cancel', 'cancelled']:
+            self.status = 'Cancelled'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+                if self.taxi.driver.status == 'ON_TRIP':
+                    self.taxi.driver.status = 'AVAILABLE'
+                    self.taxi.driver.save()
+        elif resp in ['complete', 'completed', 'finish', 'finished']:
+            self.status = 'Completed'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
                 self.taxi.driver.status = 'AVAILABLE'
                 self.taxi.driver.save()
+        else:
+            self.status = str(response).capitalize()
+        self.save()
         return self
+
+    update_status_by_driver_response = update_status_based_on_driver_response
+    handle_driver_response = update_status_based_on_driver_response
+    respond_to_booking = update_status_based_on_driver_response
+
+    def accept(self):
+        """Task 64 & Task 65: Accept booking (status -> Approved)."""
+        return self.update_status_based_on_driver_response('Approved')
+
+    def reject(self):
+        """Task 64 & Task 65: Reject booking (status -> Rejected)."""
+        return self.update_status_based_on_driver_response('Rejected')
 
     @property
     def is_rejected(self):

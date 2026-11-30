@@ -617,6 +617,10 @@
                                                 <span class="badge bg-success text-white fw-bold rounded-pill px-2 py-1 small">
                                                     <i class="bi bi-check-circle-fill"></i> Completed
                                                 </span>
+                                            {% elif b.status|lower == 'rejected' %}
+                                                <span class="badge bg-danger text-white fw-bold rounded-pill px-2 py-1 small">
+                                                    <i class="bi bi-x-circle-fill"></i> Rejected
+                                                </span>
                                             {% else %}
                                                 <span class="badge bg-secondary text-white fw-bold rounded-pill px-2 py-1 small">
                                                     {{ b.status }}
@@ -666,6 +670,7 @@
                                                     {% csrf_token %}
                                                     <input type="hidden" name="booking_id" value="{{ b.id }}">
                                                     <input type="hidden" name="action" value="accept">
+                                                    <input type="hidden" name="driver_response" value="accept">
                                                     <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold btn-driver-accept btn-accept shadow-sm">
                                                         <i class="bi bi-check-lg me-1"></i> Accept
                                                     </button>
@@ -675,6 +680,7 @@
                                                     {% csrf_token %}
                                                     <input type="hidden" name="booking_id" value="{{ b.id }}">
                                                     <input type="hidden" name="action" value="reject">
+                                                    <input type="hidden" name="driver_response" value="reject">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-bold btn-driver-reject btn-reject">
                                                         <i class="bi bi-x-lg me-1"></i> Reject
                                                     </button>
