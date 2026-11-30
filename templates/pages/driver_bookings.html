@@ -247,16 +247,14 @@
                                 <i class="bi bi-hourglass-split text-warning"></i> Pending ({{ pending_count }})
                             </a>
                             <a href="{% url 'driver-bookings' %}?status=approved" class="history-filter-pill {% if current_status_filter == 'approved' or current_status_filter == 'confirmed' %}active{% endif %}">
-                                <i class="bi bi-check-circle-fill text-primary"></i> Approved ({{ active_count }})
+                                <i class="bi bi-check-circle-fill text-primary"></i> Approved ({{ approved_count|default:active_count }})
+                            </a>
+                            <a href="{% url 'driver-bookings' %}?status=rejected" class="history-filter-pill {% if current_status_filter == 'rejected' or current_status_filter == 'cancelled' %}active{% endif %}">
+                                <i class="bi bi-x-circle text-danger"></i> Rejected ({{ rejected_count|default:cancelled_count }})
                             </a>
                             <a href="{% url 'driver-bookings' %}?status=completed" class="history-filter-pill {% if current_status_filter == 'completed' %}active{% endif %}">
                                 <i class="bi bi-shield-fill-check text-success"></i> Completed ({{ completed_count }})
                             </a>
-                            {% if cancelled_count > 0 %}
-                            <a href="{% url 'driver-bookings' %}?status=cancelled" class="history-filter-pill {% if current_status_filter == 'cancelled' %}active{% endif %}">
-                                <i class="bi bi-x-circle text-danger"></i> Cancelled ({{ cancelled_count }})
-                            </a>
-                            {% endif %}
                         </div>
                     </div>
 

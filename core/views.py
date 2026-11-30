@@ -245,6 +245,8 @@ def admin_bookings(request, status_filter=None):
     if status:
         if status in ['approved', 'confirmed']:
             bookings = bookings.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed'))
+        elif status in ['rejected', 'cancelled']:
+            bookings = bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled'))
         else:
             bookings = bookings.filter(status__iexact=status)
 
@@ -261,8 +263,9 @@ def admin_bookings(request, status_filter=None):
 
     pending_count = all_bookings.filter(status__iexact='Pending').count()
     approved_count = all_bookings.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed')).count()
+    rejected_count = all_bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).count()
     completed_count = all_bookings.filter(status__iexact='Completed').count()
-    cancelled_count = all_bookings.filter(status__iexact='Cancelled').count()
+    cancelled_count = rejected_count
 
     return render(request, 'admin_pages/bookings.html', {
         'bookings': bookings,
@@ -272,6 +275,7 @@ def admin_bookings(request, status_filter=None):
         'approved_count': approved_count,
         'completed_count': completed_count,
         'cancelled_count': cancelled_count,
+        'rejected_count': rejected_count,
         'current_status': status,
         'search_query': q,
         'admin_full_name': request.session.get('admin_full_name', 'Administrator'),

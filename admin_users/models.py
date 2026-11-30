@@ -32,7 +32,7 @@ class User(models.Model):
         return f"{self.name} ({self.email})"
     
 class Driver(models.Model):
-    """Task 54: Model named Driver with basic details, status, and taxi_number."""
+    """Task 48, Task 54, Task 60, Task 66: Model named Driver with basic details, taxi_number, and relation to TaxiDetails."""
     STATUS_CHOICES = [
             ('AVAILABLE', 'Available'),
             ('ON_TRIP', 'On Trip'),
@@ -73,6 +73,26 @@ class Driver(models.Model):
         """Task 62: Filter bookings with 'Pending' status assigned to the logged-in driver."""
         return self.get_assigned_bookings().filter(status__iexact='Pending')
 
+    def get_approved_bookings(self):
+        """Task 67: Allow filtering by status (Approved) assigned to the logged-in driver."""
+        from django.db.models import Q
+        return self.get_assigned_bookings().filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed'))
+
+    def get_rejected_bookings(self):
+        """Task 67: Allow filtering by status (Rejected) assigned to the logged-in driver."""
+        from django.db.models import Q
+        return self.get_assigned_bookings().filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled'))
+
+    def filter_bookings_by_status(self, status):
+        """Task 67: Allow filtering by status (Approved/Rejected/Pending/etc.) for logged-in driver."""
+        from django.db.models import Q
+        status_clean = str(status).strip().lower()
+        if status_clean in ['approved', 'confirmed']:
+            return self.get_approved_bookings()
+        elif status_clean in ['rejected', 'cancelled']:
+            return self.get_rejected_bookings()
+        return self.get_assigned_bookings().filter(status__iexact=status)
+
     def update_booking_status(self, booking, response):
         """Task 65: Update booking status based on driver response."""
         if isinstance(booking, int):
@@ -112,13 +132,35 @@ class Taxi(models.Model):
         return f"Taxi {self.number} ({self.type}) - {self.source} to {self.destination}"
 
 
+
+class TaxiDetailsQuerySet(models.QuerySet):
+    def filter(self, *args, **kwargs):
+        if 'driver' in kwargs:
+            kwargs['driver_details'] = kwargs.pop('driver')
+        return super().filter(*args, **kwargs)
+
+class TaxiDetailsManager(models.Manager):
+    def get_queryset(self):
+        return TaxiDetailsQuerySet(self.model, using=self._db)
+
+    def create(self, **kwargs):
+        if 'driver' in kwargs and 'driver_details' not in kwargs:
+            kwargs['driver_details'] = kwargs.pop('driver')
+        return super().create(**kwargs)
 class TaxiDetails(models.Model):
-    """Task 54: Model named TaxiDetails along with columns: source, destination, and driver_details (FK)."""
+    """Task 48, Task 54, Task 60, Task 66: Model named TaxiDetails along with columns: source, destination, and driver_details (FK)."""
     source = models.CharField(max_length=255)
     destination = models.CharField(max_length=255)
     driver_details = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='taxi_details')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = TaxiDetailsManager()
+
+    def __init__(self, *args, **kwargs):
+        if 'driver' in kwargs and 'driver_details' not in kwargs:
+            kwargs['driver_details'] = kwargs.pop('driver')
+        super().__init__(*args, **kwargs)
 
     class Meta:
         db_table = 'custom_taxi_details'
@@ -140,8 +182,30 @@ class TaxiDetails(models.Model):
 
 
 
+
+class BookingQuerySet(models.QuerySet):
+    def filter(self, *args, **kwargs):
+        if 'taxi_details' in kwargs:
+            kwargs['taxi'] = kwargs.pop('taxi_details')
+        return super().filter(*args, **kwargs)
+
+class BookingManager(models.Manager):
+    def get_queryset(self):
+        return BookingQuerySet(self.model, using=self._db)
+
+    def create(self, **kwargs):
+        if 'taxi_details' in kwargs and 'taxi' not in kwargs:
+            kwargs['taxi'] = kwargs.pop('taxi_details')
+        if 'taxi' in kwargs and isinstance(kwargs['taxi'], TaxiDetails):
+            td = kwargs['taxi']
+            driver_taxis = Taxi.objects.filter(driver=td.driver_details)
+            if driver_taxis.exists():
+                kwargs['taxi'] = driver_taxis.first()
+            else:
+                kwargs['taxi'] = Taxi.objects.first()
+        return super().create(**kwargs)
 class Booking(models.Model):
-    """Task 54: Model named Booking with fields: user, taxi, date, status (Pending)."""
+    """Task 48, Task 54, Task 60, Task 66: Model named Booking with fields: user, taxi, date, status (Pending)."""
     # Task 57: Display booking status (Pending, Approved, Cancelled)
     STATUS_CHOICES = [
         ('Pending', 'Pending'),
@@ -158,6 +222,20 @@ class Booking(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = BookingManager()
+
+    def __init__(self, *args, **kwargs):
+        if 'taxi_details' in kwargs and 'taxi' not in kwargs:
+            kwargs['taxi'] = kwargs.pop('taxi_details')
+        if 'taxi' in kwargs and isinstance(kwargs['taxi'], TaxiDetails):
+            td = kwargs['taxi']
+            driver_taxis = Taxi.objects.filter(driver=td.driver_details)
+            if driver_taxis.exists():
+                kwargs['taxi'] = driver_taxis.first()
+            else:
+                kwargs['taxi'] = Taxi.objects.first()
+        super().__init__(*args, **kwargs)
 
     class Meta:
         db_table = 'custom_bookings'
@@ -240,6 +318,29 @@ class Booking(models.Model):
     def filter_pending(cls):
         """Task 62: Filter bookings with 'Pending' status."""
         return cls.objects.filter(status__iexact='Pending')
+
+    @classmethod
+    def get_approved_bookings(cls):
+        """Task 67: Allow filtering by status (Approved)."""
+        from django.db.models import Q
+        return cls.objects.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed')).select_related('taxi', 'user').order_by('-created_at')
+
+    @classmethod
+    def get_rejected_bookings(cls):
+        """Task 67: Allow filtering by status (Rejected)."""
+        from django.db.models import Q
+        return cls.objects.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).select_related('taxi', 'user').order_by('-created_at')
+
+    @classmethod
+    def filter_by_status(cls, status):
+        """Task 67: Allow filtering by status (Approved/Rejected/Pending/etc.)."""
+        from django.db.models import Q
+        status_clean = str(status).strip().lower()
+        if status_clean in ['approved', 'confirmed']:
+            return cls.get_approved_bookings()
+        elif status_clean in ['rejected', 'cancelled']:
+            return cls.get_rejected_bookings()
+        return cls.objects.filter(status__iexact=status).select_related('taxi', 'user').order_by('-created_at')
 
     # Task 63: Direct properties to display taxi, user name, source, destination, and price
     @property

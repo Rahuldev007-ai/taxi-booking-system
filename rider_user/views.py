@@ -317,6 +317,8 @@ def booking_history(request):
         "confirmed_count": confirmed_count,
         "completed_count": completed_count,
         "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
         "current_status_filter": status_filter,
         "latest_booking_id": latest_booking_id,
     })
@@ -393,14 +395,17 @@ def driver_dashboard(request):
         display_bookings = assigned_bookings.filter(status__iexact='Pending')
     elif status_filter in ['confirmed', 'approved', 'active']:
         display_bookings = assigned_bookings.filter(Q(status__iexact='Confirmed') | Q(status__iexact='Approved'))
+    elif status_filter in ['rejected', 'cancelled']:
+        display_bookings = assigned_bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled'))
     elif status_filter == 'completed':
         display_bookings = assigned_bookings.filter(status__iexact='Completed')
-    elif status_filter == 'cancelled':
-        display_bookings = assigned_bookings.filter(status__iexact='Cancelled')
 
     total_assigned = assigned_bookings.count()
     pending_count = assigned_bookings.filter(status__iexact='Pending').count()
-    active_count = assigned_bookings.filter(status__iexact='Confirmed').count()
+    active_count = assigned_bookings.filter(Q(status__iexact='Confirmed') | Q(status__iexact='Approved')).count()
+    approved_count = active_count
+    rejected_count = assigned_bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).count()
+    cancelled_count = rejected_count
     completed_count = assigned_bookings.filter(status__iexact='Completed').count()
 
     # Calculate earnings from completed & confirmed trips
@@ -418,6 +423,12 @@ def driver_dashboard(request):
         "total_assigned": total_assigned,
         "pending_count": pending_count,
         "active_count": active_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "status_filter": status_filter,
         "completed_count": completed_count,
         "today_earnings": today_earnings,
     })
@@ -467,9 +478,11 @@ def driver_bookings(request):
     q = request.GET.get('q', '').strip()
 
     bookings = all_assigned_bookings
-    if status_filter in ['pending', 'approved', 'confirmed', 'completed', 'cancelled']:
+    if status_filter in ['pending', 'approved', 'confirmed', 'completed', 'cancelled', 'rejected']:
         if status_filter in ['approved', 'confirmed']:
             bookings = bookings.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed'))
+        elif status_filter in ['rejected', 'cancelled']:
+            bookings = bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled'))
         else:
             bookings = bookings.filter(status__iexact=status_filter)
 
@@ -487,8 +500,10 @@ def driver_bookings(request):
     total_assigned = all_assigned_bookings.count()
     pending_count = all_assigned_bookings.filter(status__iexact='Pending').count()
     active_count = all_assigned_bookings.filter(Q(status__iexact='Confirmed') | Q(status__iexact='Approved')).count()
+    approved_count = active_count
     completed_count = all_assigned_bookings.filter(status__iexact='Completed').count()
-    cancelled_count = all_assigned_bookings.filter(status__iexact='Cancelled').count()
+    cancelled_count = all_assigned_bookings.filter(Q(status__iexact='Cancelled') | Q(status__iexact='Rejected')).count()
+    rejected_count = cancelled_count
 
     # Support JSON API response if requested
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
@@ -526,8 +541,16 @@ def driver_bookings(request):
         "total_assigned": total_assigned,
         "pending_count": pending_count,
         "active_count": active_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "status_filter": status_filter,
         "completed_count": completed_count,
         "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
         "current_status_filter": status_filter,
         "search_query": q,
     })
@@ -593,8 +616,16 @@ def pending_bookings(request):
         "total_assigned": total_assigned,
         "pending_count": pending_count,
         "active_count": active_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "status_filter": status_filter,
         "completed_count": completed_count,
         "cancelled_count": cancelled_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
         "current_status_filter": "pending",
         "search_query": "",
     })
@@ -696,6 +727,132 @@ def update_booking_status_based_on_driver_response(request, booking_id=None):
 update_booking_status = update_booking_status_based_on_driver_response
 driver_response_view = update_booking_status_based_on_driver_response
 handle_driver_response_view = update_booking_status_based_on_driver_response
+
+
+
+def approved_bookings(request):
+    """Task 67: Allow filtering by status (Approved)."""
+    driver_obj = None
+    if request.session.get("user_id") and request.session.get("is_driver"):
+        driver_obj = Driver.objects.filter(id=request.session["user_id"]).first()
+
+    if driver_obj:
+        all_assigned = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user')
+        filtered_list = all_assigned.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed')).order_by('-created_at')
+        total_assigned = all_assigned.count()
+        pending_count = all_assigned.filter(status__iexact='Pending').count()
+        approved_count = filtered_list.count()
+        rejected_count = all_assigned.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).count()
+        completed_count = all_assigned.filter(status__iexact='Completed').count()
+    else:
+        filtered_list = Booking.get_approved_bookings()
+        total_assigned = filtered_list.count()
+        pending_count = 0
+        approved_count = total_assigned
+        rejected_count = 0
+        completed_count = 0
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+        data = [
+            {
+                'id': b.id,
+                'taxi': b.taxi.number if b.taxi else '',
+                'user_name': b.user.name if b.user else '',
+                'source': b.taxi.source if b.taxi else '',
+                'destination': b.taxi.destination if b.taxi else '',
+                'price': str(b.taxi.price) if b.taxi else '0.00',
+                'status': b.status,
+                'date': b.date.strftime("%d %b %Y, %I:%M %p") if b.date else None,
+            }
+            for b in filtered_list
+        ]
+        return JsonResponse({'success': True, 'status_filtered': 'Approved', 'count': filtered_list.count(), 'bookings': data})
+
+    return render(request, "pages/driver_bookings.html", {
+        "driver_obj": driver_obj,
+        "bookings": filtered_list,
+        "all_assigned_bookings": filtered_list,
+        "total_assigned": total_assigned,
+        "pending_count": pending_count,
+        "active_count": approved_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "completed_count": completed_count,
+        "cancelled_count": rejected_count,
+        "current_status_filter": "approved",
+        "search_query": "",
+    })
+
+
+def rejected_bookings(request):
+    """Task 67: Allow filtering by status (Rejected)."""
+    driver_obj = None
+    if request.session.get("user_id") and request.session.get("is_driver"):
+        driver_obj = Driver.objects.filter(id=request.session["user_id"]).first()
+
+    if driver_obj:
+        all_assigned = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user')
+        filtered_list = all_assigned.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).order_by('-created_at')
+        total_assigned = all_assigned.count()
+        pending_count = all_assigned.filter(status__iexact='Pending').count()
+        approved_count = all_assigned.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed')).count()
+        rejected_count = filtered_list.count()
+        completed_count = all_assigned.filter(status__iexact='Completed').count()
+    else:
+        filtered_list = Booking.get_rejected_bookings()
+        total_assigned = filtered_list.count()
+        pending_count = 0
+        approved_count = 0
+        rejected_count = total_assigned
+        completed_count = 0
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+        data = [
+            {
+                'id': b.id,
+                'taxi': b.taxi.number if b.taxi else '',
+                'user_name': b.user.name if b.user else '',
+                'source': b.taxi.source if b.taxi else '',
+                'destination': b.taxi.destination if b.taxi else '',
+                'price': str(b.taxi.price) if b.taxi else '0.00',
+                'status': b.status,
+                'date': b.date.strftime("%d %b %Y, %I:%M %p") if b.date else None,
+            }
+            for b in filtered_list
+        ]
+        return JsonResponse({'success': True, 'status_filtered': 'Rejected', 'count': filtered_list.count(), 'bookings': data})
+
+    return render(request, "pages/driver_bookings.html", {
+        "driver_obj": driver_obj,
+        "bookings": filtered_list,
+        "all_assigned_bookings": filtered_list,
+        "total_assigned": total_assigned,
+        "pending_count": pending_count,
+        "active_count": approved_count,
+        "approved_count": approved_count,
+        "rejected_count": rejected_count,
+        "completed_count": completed_count,
+        "cancelled_count": rejected_count,
+        "current_status_filter": "rejected",
+        "search_query": "",
+    })
+
+
+def filter_bookings_by_status(request, status):
+    """Task 67: Dynamic view to filter bookings by any status (Approved/Rejected/Pending)."""
+    s = str(status).strip().lower()
+    if s in ['approved', 'confirmed']:
+        return approved_bookings(request)
+    elif s in ['rejected', 'cancelled']:
+        return rejected_bookings(request)
+    elif s == 'pending':
+        return pending_bookings(request)
+    else:
+        return driver_bookings(request)
+
+# Task 67: Aliases
+filter_approved_bookings = approved_bookings
+filter_rejected_bookings = rejected_bookings
 
 def driver_login(request):
     if request.session.get("user_id") and request.session.get("is_driver"):

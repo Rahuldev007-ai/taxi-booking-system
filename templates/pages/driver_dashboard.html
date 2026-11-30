@@ -585,9 +585,12 @@
                         <button class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold" onclick="filterRoster('pending', this)">
                             Pending ({{ pending_count }})
                         </button>
-                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="filterRoster('confirmed', this)">
-                            Active Trips ({{ active_count }})
-                        </button>
+                        <a href="{% url 'driver-dashboard' %}?status=approved" class="btn btn-sm {% if status_filter == 'approved' or status_filter == 'confirmed' %}btn-primary text-white{% else %}btn-outline-primary{% endif %} rounded-pill px-3 fw-bold" onclick="filterRoster('approved', this); return false;">
+                            <i class="bi bi-check-circle-fill me-1"></i> Approved ({{ approved_count|default:active_count }})
+                        </a>
+                        <a href="{% url 'driver-dashboard' %}?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' or status_filter == 'cancelled' %}btn-danger text-white{% else %}btn-outline-danger{% endif %} rounded-pill px-3 fw-bold" onclick="filterRoster('rejected', this); return false;">
+                            <i class="bi bi-x-circle-fill me-1"></i> Rejected ({{ rejected_count|default:cancelled_count }})
+                        </a>
                         <button class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" onclick="filterRoster('completed', this)">
                             Completed ({{ completed_count }})
                         </button>

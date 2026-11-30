@@ -53,6 +53,9 @@
                         <a href="{% url 'admin_bookings' %}?status=approved" class="btn btn-sm {% if current_status == 'approved' or current_status == 'confirmed' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill px-3 fw-bold">
                             <i class="bi bi-check-circle-fill me-1"></i> Approved ({{ approved_count }})
                         </a>
+                        <a href="{% url 'admin_bookings' %}?status=rejected" class="btn btn-sm {% if current_status == 'rejected' or current_status == 'cancelled' %}btn-danger text-white{% else %}btn-outline-danger{% endif %} rounded-pill px-3 fw-bold">
+                            <i class="bi bi-x-circle-fill me-1"></i> Rejected ({{ rejected_count }})
+                        </a>
                         <a href="{% url 'admin_bookings' %}?status=completed" class="btn btn-sm {% if current_status == 'completed' %}btn-success{% else %}btn-outline-success{% endif %} rounded-pill px-3 fw-bold">
                             <i class="bi bi-shield-fill-check me-1"></i> Completed ({{ completed_count }})
                         </a>`
