@@ -9,7 +9,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 
 def admin_users(request):
-    users = User.objects.all()
+    users = User.objects.all().order_by('-created_at', '-id')
     total_users = User.objects.count()
     search_query = request.GET.get('q')
     
@@ -17,7 +17,7 @@ def admin_users(request):
         search_name = User.objects.filter(
             Q(name__icontains = search_query)
             | Q(email__icontains = search_query)
-        )
+        ).order_by('-created_at', '-id')
         total_users = search_name.count()
         context = {
             "users":search_name,
@@ -175,7 +175,7 @@ def admin_user_detail(request, user_id):
     })
     
 def admin_drivers(request):
-    all_drivers = Driver.objects.all().order_by('-id')
+    all_drivers = Driver.objects.all().order_by('-created_at', '-id')
     q = (request.GET.get('q') or '').strip()
     status = (request.GET.get('status') or '').strip().upper()
     
@@ -424,7 +424,7 @@ def admin_taxis(request):
     sources = sorted(list(set([s for s in all_taxis.values_list('source', flat=True) if s])))
     destinations = sorted(list(set([d for d in all_taxis.values_list('destination', flat=True) if d])))
 
-    taxis = all_taxis.order_by('-created_at')
+    taxis = all_taxis.order_by('-created_at', '-id')
 
     q = request.GET.get('q', '').strip()
     taxi_number = request.GET.get('taxi_number', '').strip()

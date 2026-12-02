@@ -234,7 +234,7 @@ def admin_dashboard(request):
         request.session.flush()
         return redirect('admin_login')
 
-    recent_drivers = Driver.objects.all().order_by('-created_at')[:5]
+    recent_drivers = Driver.objects.all().order_by('-created_at', '-id')[:5]
 
     return render(request, 'admin_pages/dashboard.html', {
         'admin_user': admin_user,
@@ -244,7 +244,7 @@ def admin_dashboard(request):
 
 def admin_bookings(request, status_filter=None):
     """Task 58, 62, 64: Show bookings log with pagination, filters, search, and action dropdowns."""
-    all_bookings = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at')
+    all_bookings = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at', '-id')
     
     # Filter by status if provided in URL or GET params
     status = (status_filter or request.GET.get('status', '')).strip().lower()

@@ -161,7 +161,7 @@ def user_dashboard(request):
     user_obj = get_object_or_404(User, id=user_id)
 
     # Task 56: Fetch bookings related to that user
-    user_bookings = Booking.objects.filter(user=user_obj).select_related('taxi', 'taxi__driver').order_by('-created_at')
+    user_bookings = Booking.objects.filter(user=user_obj).select_related('taxi', 'taxi__driver').order_by('-created_at', '-id')
 
     # Allow user to cancel a booking (status -> Cancelled)
     if request.method == "POST" and request.POST.get('action') == 'cancel_booking':
@@ -394,7 +394,7 @@ def booking_history(request):
     user_obj = get_object_or_404(User, id=user_id)
 
     # Task 56: Fetch bookings related to that user
-    all_bookings = Booking.objects.filter(user=user_obj).select_related('taxi', 'taxi__driver').order_by('-created_at')
+    all_bookings = Booking.objects.filter(user=user_obj).select_related('taxi', 'taxi__driver').order_by('-created_at', '-id')
 
     # Task 57: Support user action to cancel a ride
     if request.method == "POST" and request.POST.get('action') == 'cancel_booking':
@@ -512,7 +512,7 @@ def driver_dashboard(request):
     primary_taxi = assigned_taxis.first()
 
     # Fetch real bookings assigned to this driver's taxi
-    assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at')
+    assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at', '-id')
 
     # Task 62: Filter bookings with 'Pending' status and other states
     status_filter = request.GET.get('status', '').strip().lower()
@@ -597,7 +597,7 @@ def driver_bookings(request):
             return redirect('driver-bookings')
 
     # Fetch bookings assigned to the logged-in driver
-    all_assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at')
+    all_assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at', '-id')
 
     # Support query parameter filtering (status and search)
     status_filter = request.GET.get('status', '').strip().lower()
@@ -1535,14 +1535,14 @@ def payments_view(request):
 
     # Queryset according to user role
     if admin_id or request.session.get("is_admin"):
-        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at')
+        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at', '-id')
         role_view = 'admin'
     elif is_driver:
-        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').filter(taxi__driver_id=driver_id).order_by('-created_at')
+        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').filter(taxi__driver_id=driver_id).order_by('-created_at', '-id')
         role_view = 'driver'
     else:
         user_obj = get_object_or_404(User, id=user_id)
-        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').filter(user=user_obj).order_by('-created_at')
+        base_qs = Booking.objects.select_related('user', 'taxi', 'taxi__driver').filter(user=user_obj).order_by('-created_at', '-id')
         role_view = 'user'
 
     method_filter = (request.GET.get('method') or '').strip().lower()
