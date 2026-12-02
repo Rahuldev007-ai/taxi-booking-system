@@ -1,4 +1,4 @@
-from django.urls import path,include
+from django.urls import path, include
 from .views import (
     admin_login, 
     admin_register, 
@@ -8,7 +8,7 @@ from .views import (
     admin_verify_otp,
     admin_reset_password,
     admin_bookings,   
-    )
+)
 from rider_user.views import user_login
 
 urlpatterns = [
@@ -24,9 +24,7 @@ urlpatterns = [
     path('reset-password/', admin_reset_password, name='admin_reset_password'),
     path('forgot-password/', admin_forgot_password, name='admin_forgot_password'),
     
-    
     path('bookings/', admin_bookings, name='admin_bookings'),
-    path("",include('admin_users.urls'))
-    ]
-
-
+    path('bookings/<str:status_filter>/', admin_bookings, name='admin_bookings_status'),
+    path("", include('admin_users.urls'))
+]

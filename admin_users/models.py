@@ -211,6 +211,10 @@ class Booking(models.Model):
         ('Pending', 'Pending'),
         ('Approved', 'Approved'),
         ('Confirmed', 'Confirmed'),
+        ('Picked Up', 'Picked Up'),
+        ('On Trip', 'On Trip'),
+        ('Dropped Off', 'Dropped Off'),
+        ('Awaiting Payment', 'Awaiting Payment'),
         ('Completed', 'Completed'),
         ('Cancelled', 'Cancelled'),
         ('Rejected', 'Rejected'),
@@ -219,7 +223,15 @@ class Booking(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings')
     taxi = models.ForeignKey(Taxi, on_delete=models.CASCADE, related_name='bookings')
     date = models.DateTimeField(default=timezone.now)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='Pending')
+    otp = models.CharField(max_length=10, blank=True, null=True, default='')
+    pickup_location = models.CharField(max_length=255, blank=True, null=True)
+    drop_location = models.CharField(max_length=255, blank=True, null=True)
+    distance_km = models.DecimalField(max_digits=6, decimal_places=2, default=0.0)
+    fare_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    payment_method = models.CharField(max_length=50, blank=True, null=True, default='Pending')
+    payment_status = models.CharField(max_length=50, blank=True, null=True, default='Pending')
+    payment_id = models.CharField(max_length=100, blank=True, null=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -252,17 +264,77 @@ class Booking(models.Model):
         return self.status.lower() in ['approved', 'confirmed']
 
     @property
+    def is_on_trip(self):
+        return self.status.lower() in ['picked up', 'on trip']
+
+    @property
+    def is_dropped_off(self):
+        return self.status.lower() in ['dropped off', 'awaiting payment']
+
+    @property
     def is_cancelled(self):
         return self.status.lower() == 'cancelled'
+
+    def get_otp(self):
+        """Returns 4-digit Ride PIN for passenger verification."""
+        if self.otp:
+            return str(self.otp)
+        return f"{(self.id * 37 + 1289) % 9000 + 1000}"
+
+    def get_pickup(self):
+        return self.pickup_location or (self.taxi.source if self.taxi else '')
+
+    def get_destination(self):
+        return self.drop_location or (self.taxi.destination if self.taxi else '')
+
+    def get_fare(self):
+        if self.fare_amount is not None:
+            return self.fare_amount
+        return self.taxi.price if self.taxi else 0
+
+    def verify_otp(self, entered_otp):
+        """Verifies driver-entered OTP against passenger OTP to confirm pickup."""
+        if not entered_otp:
+            return False
+        correct_otp = str(self.get_otp()).strip()
+        if str(entered_otp).strip() == correct_otp:
+            self.status = 'Picked Up'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+                self.taxi.driver.status = 'ON_TRIP'
+                self.taxi.driver.save()
+            self.save()
+            return True
+        return False
+
+    def drop_off(self):
+        """Driver marks destination reached / drop-off completed."""
+        self.status = 'Dropped Off'
+        self.save()
+        return self
+
+    def process_payment(self, method, payment_id=''):
+        """Processes COD or Online (Razorpay) payment and completes ride."""
+        self.payment_method = method
+        self.payment_status = 'Paid'
+        self.payment_id = payment_id or f'pay_demo_{int(timezone.now().timestamp())}'
+        self.status = 'Completed'
+        if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+            self.taxi.driver.status = 'AVAILABLE'
+            self.taxi.driver.save()
+        self.save()
+        return self
 
     def cancel(self):
         """Allow user to cancel a booking (status -> Cancelled)."""
         self.status = 'Cancelled'
+        if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+            self.taxi.driver.status = 'AVAILABLE'
+            self.taxi.driver.save()
         self.save()
         return self
 
     def update_status_based_on_driver_response(self, response):
-        """Task 65: Update booking status based on driver response (Accept/Reject/Approved/Rejected/Completed)."""
+        """Task 65: Update booking status based on driver response."""
         if not response:
             return self
         resp = str(response).strip().lower()
@@ -271,6 +343,13 @@ class Booking(models.Model):
             if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
                 self.taxi.driver.status = 'ON_TRIP'
                 self.taxi.driver.save()
+        elif resp in ['pickup', 'picked_up', 'picked up', 'ontrip', 'on_trip', 'on trip', 'start', 'started']:
+            self.status = 'Picked Up'
+            if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
+                self.taxi.driver.status = 'ON_TRIP'
+                self.taxi.driver.save()
+        elif resp in ['dropoff', 'dropped_off', 'dropped off', 'drop', 'arrived']:
+            self.status = 'Dropped Off'
         elif resp in ['reject', 'rejected', 'decline', 'declined']:
             self.status = 'Rejected'
             if self.taxi and hasattr(self.taxi, 'driver') and self.taxi.driver:
@@ -391,3 +470,90 @@ taxi_detail = TaxiDetails
 driver = Driver
 booking = Booking
 taxi = Taxi
+
+
+class DriverProfile(models.Model):
+    driver = models.OneToOneField(Driver, on_delete=models.CASCADE, related_name='profile')
+    status = models.CharField(max_length=20, choices=Driver.STATUS_CHOICES, default='AVAILABLE')
+    current_lat = models.FloatField(default=28.6139, null=True, blank=True)
+    current_lng = models.FloatField(default=77.2090, null=True, blank=True)
+    last_location_update = models.DateTimeField(null=True, blank=True)
+    rating = models.DecimalField(max_digits=3, decimal_places=2, default=4.9)
+    total_ratings = models.IntegerField(default=128)
+    total_requests = models.IntegerField(default=50)
+    accepted_requests = models.IntegerField(default=47)
+    today_revenue = models.DecimalField(max_digits=10, decimal_places=2, default=145.0)
+    week_revenue = models.DecimalField(max_digits=10, decimal_places=2, default=890.0)
+    month_revenue = models.DecimalField(max_digits=10, decimal_places=2, default=3420.0)
+    today_completed_trips = models.IntegerField(default=4)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'custom_driver_profiles'
+        verbose_name = 'Driver Profile'
+        verbose_name_plural = 'Driver Profiles'
+
+
+class Ride(models.Model):
+    VEHICLE_CHOICES = [
+        ('MINI', 'Mini'),
+        ('SEDAN', 'Sedan'),
+        ('SUV', 'SUV'),
+    ]
+    STATUS_CHOICES = [
+        ('SEARCHING', 'Searching'),
+        ('ACCEPTED', 'Accepted'),
+        ('DRIVER_ARRIVING', 'Driver Arriving'),
+        ('OTP_VERIFIED', 'OTP Verified'),
+        ('TRIP_STARTED', 'Trip Started'),
+        ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='rides')
+    driver = models.ForeignKey(Driver, on_delete=models.SET_NULL, null=True, blank=True, related_name='rides')
+    pickup_address = models.CharField(max_length=255)
+    pickup_lat = models.FloatField(default=0.0)
+    pickup_lng = models.FloatField(default=0.0)
+    drop_address = models.CharField(max_length=255)
+    drop_lat = models.FloatField(default=0.0)
+    drop_lng = models.FloatField(default=0.0)
+    distance_km = models.DecimalField(max_digits=6, decimal_places=2, default=0.0)
+    estimated_time_min = models.IntegerField(default=15)
+    vehicle_type = models.CharField(max_length=20, choices=VEHICLE_CHOICES, default='SEDAN')
+    fare = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='SEARCHING')
+    otp = models.CharField(max_length=4, default='1234')
+    wrong_otp_attempts = models.IntegerField(default=0)
+    search_radius_km = models.FloatField(default=5.0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'custom_rides'
+        verbose_name = 'Ride'
+        verbose_name_plural = 'Rides'
+        ordering = ['-created_at']
+
+
+class RideRequestLog(models.Model):
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending'),
+        ('ACCEPTED', 'Accepted'),
+        ('REJECTED', 'Rejected'),
+        ('EXPIRED', 'Expired'),
+    ]
+    ride = models.ForeignKey(Ride, on_delete=models.CASCADE, related_name='request_logs')
+    driver = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='ride_logs')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    sent_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'custom_ride_request_logs'
+        verbose_name = 'Ride Request Log'
+        verbose_name_plural = 'Ride Request Logs'
+        ordering = ['-sent_at']

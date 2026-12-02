@@ -107,12 +107,12 @@ h1, h2, h3, h4, .nest-heading {
 }
 
 .nest-hero-title {
-    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.25;
     color: #FFFFFF;
-    margin-bottom: 1.25rem;
-    letter-spacing: -0.03em;
+    margin-bottom: 1.1rem;
+    letter-spacing: -0.025em;
 }
 
 .nest-hero-subtitle {

@@ -4,6 +4,7 @@ from .forms import TaxiForm
 from django.db.models import Q
 from django.contrib import messages
 from django.http import JsonResponse
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 
 
@@ -174,24 +175,53 @@ def admin_user_detail(request, user_id):
     })
     
 def admin_drivers(request):
-    Driver_details = Driver.objects.all()
-    q = request.GET.get('q')
-    total_count = Driver_details.count()
+    all_drivers = Driver.objects.all().order_by('-id')
+    q = (request.GET.get('q') or '').strip()
+    status = (request.GET.get('status') or '').strip().upper()
     
+    drivers_qs = all_drivers
+    if status:
+        drivers_qs = drivers_qs.filter(status=status)
     if q:
-        Driver_details = Driver.objects.filter(
-            Q(name__icontains = q) |
+        drivers_qs = drivers_qs.filter(
+            Q(name__icontains=q) |
             Q(email__icontains=q) |
             Q(mobile__icontains=q) |
-            Q(license_number__icontains=q))
-        total_count = Driver_details.count()
-        
+            Q(license_number__icontains=q) |
+            Q(vehicle_name__icontains=q)
+        )
+
+    available_count = all_drivers.filter(status='AVAILABLE').count()
+    ontrip_count = all_drivers.filter(status='ON_TRIP').count()
+    offline_count = all_drivers.filter(status='OFFLINE').count()
+    total_count = all_drivers.count()
+    total_matches = drivers_qs.count()
+
+    # Pagination: 8 drivers per page
+    paginator = Paginator(drivers_qs, 8)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
     context = {
-        "driver":Driver_details,
-        "search_query":q,
-        "total":total_count,
+        "driver": page_obj,
+        "drivers": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "search_query": q,
+        "current_status": status,
+        "total": total_count,
+        "total_matches": total_matches,
+        "available_count": available_count,
+        "ontrip_count": ontrip_count,
+        "offline_count": offline_count,
+        "admin_full_name": request.session.get('admin_full_name', 'Administrator'),
     }
-    return render(request, 'admin_pages/drivers.html',context)
+    return render(request, 'admin_pages/drivers.html', context)
 
 def admin_driver_detail(request,driver_id):
     driver_obj = get_object_or_404(Driver,id = driver_id)

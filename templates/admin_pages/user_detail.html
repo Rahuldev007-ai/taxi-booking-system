@@ -79,10 +79,10 @@
 
                         <div class="d-flex flex-wrap gap-3 border-top pt-4">
                             <a href="{% url 'admin_edit_user' user_obj.id %}" class="btn-nest-accent py-2 px-4">
-                                <i class="bi bi-pencil me-1"></i> Edit Account Details
+                                Edit Account Details
                             </a>
                             <a href="{% url 'admin_delete_user' user_obj.id %}" class="btn btn-outline-danger rounded-pill py-2 px-4 ms-auto">
-                                <i class="bi bi-trash me-1"></i> Delete Account
+                                Delete Account
                             </a>
                         </div>
                     </div>
@@ -117,8 +117,8 @@
                                             <tr>
                                                 <td class="font-monospace fw-bold text-dark">#BK-{{ b.id }}</td>
                                                 <td>
-                                                    <div class="fw-semibold text-dark small"><i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i> {{ b.taxi.source }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger" style="font-size: 0.6rem;"></i> {{ b.taxi.destination }}</div>
+                                                    <div class="fw-semibold text-dark small">{{ b.taxi.source }}</div>
+                                                    <div class="text-muted small">&rarr; {{ b.taxi.destination }}</div>
                                                 </td>
                                                 <td>
                                                     <span class="badge bg-light text-dark border font-monospace">{{ b.taxi.number }}</span>
@@ -133,19 +133,19 @@
                                                 <td>
                                                     {% if b.status|lower == 'pending' %}
                                                         <span class="nest-badge nest-badge-pending">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                            Pending
                                                         </span>
                                                     {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
                                                         <span class="nest-badge nest-badge-completed">
-                                                            <i class="bi bi-check-circle-fill me-1"></i> Approved
+                                                            Approved
                                                         </span>
                                                     {% elif b.status|lower == 'cancelled' %}
                                                         <span class="nest-badge nest-badge-offline">
-                                                            <i class="bi bi-x-circle-fill me-1"></i> Cancelled
+                                                            Cancelled
                                                         </span>
                                                     {% elif b.status|lower == 'completed' %}
                                                         <span class="nest-badge nest-badge-completed">
-                                                            <i class="bi bi-shield-fill-check me-1"></i> Completed
+                                                            Completed
                                                         </span>
                                                     {% else %}
                                                         <span class="nest-badge nest-badge-completed">{{ b.status }}</span>

@@ -758,20 +758,21 @@
         // Add custom zoom control in bottom-right to not overlap stats pill
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        // Esri WorldStreetMap (100% Free, High Resolution, Zero API Key Required, No Watermarks)
+        // Primary: Esri World Street Map (100% Free, Zero API Key Required, Fast Global CDN, Never 403 Blocked)
         const primaryTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
-            attribution: 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> &mdash; StreetMap',
-            referrerPolicy: 'no-referrer'
+            maxNativeZoom: 17,
+            referrerPolicy: 'no-referrer',
+            attribution: '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> &mdash; OpenStreetMap contributors'
         }).addTo(map);
 
-        // Fallback tile layer if needed
+        // Fallback tile layer (OSM DE Mirror)
         primaryTileLayer.on('tileerror', function () {
-            console.warn('Esri tile error detected, switching to fallback');
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            console.warn('Primary Esri tile error, switching to OSM DE mirror');
+            L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 referrerPolicy: 'no-referrer',
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
         });
 

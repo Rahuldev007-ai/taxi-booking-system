@@ -1,0 +1,641 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block title %}Payment Transactions &amp; Receipts — CabZy{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ==========================================================================
+     CABZY PAYMENT TRANSACTIONS DIRECTORY
+     Theme: Pure White (#FFFFFF), Crisp Black Typography (#000000), Brand Copper (#D96B43)
+     ========================================================================== */
+
+  .payments-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden;
+  }
+
+  /* Financial Metric Top Cards */
+  .stat-metric-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    border-radius: 18px !important;
+    padding: 1.25rem 1.4rem !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+    transition: all 0.2s ease;
+  }
+  .stat-metric-card:hover {
+    border-color: #D96B43 !important;
+    transform: translateY(-2px);
+  }
+
+  /* Filter Roster Buttons */
+  .filter-roster-btn {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    border-radius: 999px !important;
+    padding: 0.4rem 1.1rem !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer;
+    text-decoration: none !important;
+    display: inline-block;
+  }
+  .filter-roster-btn:hover {
+    border-color: #D96B43 !important;
+    color: #D96B43 !important;
+  }
+  .filter-roster-btn.active {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+
+  /* Clean Status Badges */
+  .txn-status-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge-paid {
+    background: #F0FDF4;
+    color: #16a34a;
+    border: 1px solid #16a34a;
+  }
+  .badge-pending {
+    background: #FFF9F6;
+    color: #D96B43;
+    border: 1px solid #D96B43;
+  }
+
+  /* Action Dropdown */
+  .custom-action-dropdown .dropdown-toggle {
+    border: 1.5px solid #000000 !important;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 0.78rem !important;
+    transition: all 0.2s ease;
+  }
+  .custom-action-dropdown .dropdown-toggle:hover,
+  .custom-action-dropdown .dropdown-toggle:focus {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+  }
+  .custom-action-dropdown .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+    border-radius: 14px !important;
+    padding: 0.5rem 0 !important;
+  }
+  .custom-action-dropdown .dropdown-item {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 0.45rem 1rem !important;
+    color: #1E293B !important;
+  }
+  .custom-action-dropdown .dropdown-item:hover {
+    background-color: #FFF9F6 !important;
+    color: #D96B43 !important;
+  }
+
+  /* Pagination */
+  .txn-pagination .page-link {
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    border-radius: 999px !important;
+    margin: 0 3px !important;
+    font-weight: 700 !important;
+    font-size: 0.82rem !important;
+    padding: 0.4rem 0.95rem !important;
+    background: #FFFFFF !important;
+    transition: all 0.2s ease;
+  }
+  .txn-pagination .page-link:hover {
+    border-color: #D96B43 !important;
+    color: #D96B43 !important;
+  }
+  .txn-pagination .page-item.active .page-link {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+  .txn-pagination .page-item.disabled .page-link {
+    color: #94a3b8 !important;
+    border-color: #e2e8f0 !important;
+    background: #f8fafc !important;
+    pointer-events: none;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% include 'components/navbar.html' %}
+
+<main class="py-4 py-lg-5" style="background: #F8F9FA;">
+  <div class="container">
+
+    <!-- Page Title & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Financial Ledger &bull; Receipts</span>
+        <h1 class="fs-2 fw-extrabold text-dark m-0">Payment Transactions</h1>
+        <p class="text-muted small m-0">Complete audit trail of ride payments, settlements, and digital invoices.</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'booking-history' %}" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small">
+          <i class="bi bi-clock-history me-1"></i> My Journeys
+        </a>
+        <a href="{% url 'user-dashboard' %}" class="btn text-white rounded-pill px-4 py-2 fw-bold small shadow-sm" style="background-color: #000000;">
+          <i class="bi bi-plus-lg me-1"></i> Book New Ride
+        </a>
+      </div>
+    </div>
+
+    <!-- 1. FINANCIAL OVERVIEW TOP CARDS -->
+    <div class="row g-3 mb-4">
+      <!-- Total Spend / Volume -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-metric-card h-100">
+          <span class="small text-uppercase fw-bold text-muted d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Total Transaction Volume</span>
+          <div class="fs-3 fw-extrabold text-dark font-monospace mb-1">&#8377;{{ total_volume }}</div>
+          <span class="text-muted small" style="font-size: 0.74rem;">All {{ total_count }} recorded journey bookings</span>
+        </div>
+      </div>
+
+      <!-- Verified Settlements -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-metric-card h-100">
+          <span class="small text-uppercase fw-bold text-success d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Settled / Completed</span>
+          <div class="fs-3 fw-extrabold text-success font-monospace mb-1">&#8377;{{ paid_volume }}</div>
+          <span class="text-muted small" style="font-size: 0.74rem;">{{ paid_count }} paid &amp; verified transactions</span>
+        </div>
+      </div>
+
+      <!-- Pending Settlements -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-metric-card h-100">
+          <span class="small text-uppercase fw-bold d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; color: #D96B43;">Pending Settlements</span>
+          <div class="fs-3 fw-extrabold font-monospace mb-1" style="color: #D96B43;">&#8377;{{ pending_volume }}</div>
+          <span class="text-muted small" style="font-size: 0.74rem;">{{ pending_count }} rides awaiting fare settlement</span>
+        </div>
+      </div>
+
+      <!-- Payment Modes Breakdown -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="stat-metric-card h-100">
+          <span class="small text-uppercase fw-bold text-muted d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Payment Breakdown</span>
+          <div class="d-flex align-items-center gap-2 mt-2">
+            <span class="badge rounded-pill px-2 py-1 font-monospace" style="background:#FFF2EC; color:#D96B43; border:1px solid #D96B43; font-size:0.75rem;">
+              {{ online_count }} Razorpay Demo
+            </span>
+            <span class="badge bg-light text-dark border rounded-pill px-2 py-1 font-monospace" style="font-size:0.75rem;">
+              {{ cod_count }} COD Cash
+            </span>
+          </div>
+          <span class="text-muted small d-block mt-2" style="font-size: 0.74rem;">Supported: COD &bull; Razorpay Demo API</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. MAIN TRANSACTIONS DIRECTORY CARD -->
+    <div class="payments-card mb-4">
+      
+      <!-- Filter Bar & Search Header -->
+      <div class="p-4 border-bottom bg-white d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+        <div>
+          <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Transactions Log</span>
+          <h2 class="fs-5 fw-extrabold m-0 text-dark">Payment History &amp; Vouchers ({{ total_count }})</h2>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="{% url 'user-payments' %}" class="filter-roster-btn {% if not current_method %}active{% endif %}">
+            All ({{ total_count }})
+          </a>
+          <a href="{% url 'user-payments' %}?method=paid" class="filter-roster-btn {% if current_method == 'paid' %}active{% endif %}">
+            Paid ({{ paid_count }})
+          </a>
+          <a href="{% url 'user-payments' %}?method=online" class="filter-roster-btn {% if current_method == 'online' %}active{% endif %}">
+            Online Razorpay ({{ online_count }})
+          </a>
+          <a href="{% url 'user-payments' %}?method=cod" class="filter-roster-btn {% if current_method == 'cod' %}active{% endif %}">
+            Cash on Delivery ({{ cod_count }})
+          </a>
+          <a href="{% url 'user-payments' %}?method=pending" class="filter-roster-btn {% if current_method == 'pending' %}active{% endif %}">
+            Pending ({{ pending_count }})
+          </a>
+        </div>
+
+        <!-- Search Input -->
+        <form method="get" action="{% url 'user-payments' %}" class="d-flex gap-2">
+          {% if current_method %}
+          <input type="hidden" name="method" value="{{ current_method }}">
+          {% endif %}
+          <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search ref, amount, driver, route..." style="width: 240px; border: 1.5px solid rgba(0,0,0,0.15);">
+          <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
+            Search
+          </button>
+          {% if search_query %}
+            <a href="{% url 'user-payments' %}{% if current_method %}?method={{ current_method }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
+              <i class="bi bi-x-lg"></i>
+            </a>
+          {% endif %}
+        </form>
+      </div>
+
+      <!-- Transactions Table -->
+      <div class="p-0 bg-white">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 w-100">
+            <thead style="background: #F8F9FA; border-bottom: 2px solid rgba(0,0,0,0.06);">
+              <tr>
+                <th class="ps-4 py-3 text-uppercase font-monospace text-muted small">Transaction ID</th>
+                <th class="py-3 text-uppercase font-monospace text-muted small">Booking Ref</th>
+                <th class="py-3 text-uppercase text-muted small">Passenger</th>
+                <th class="py-3 text-uppercase text-muted small">Route</th>
+                <th class="py-3 text-uppercase text-muted small">Pilot &amp; Taxi</th>
+                <th class="py-3 text-uppercase text-muted small">Fare Amount</th>
+                <th class="py-3 text-uppercase text-muted small">Payment Mode</th>
+                <th class="py-3 text-uppercase text-muted small">Status</th>
+                <th class="py-3 text-uppercase text-muted small">Date</th>
+                <th class="pe-4 py-3 text-end text-uppercase text-muted small">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in transactions %}
+              <tr>
+                <!-- Transaction ID -->
+                <td class="ps-4 font-monospace small fw-bold text-nowrap" style="color: #000000;">
+                  {% if t.payment_id %}
+                    {{ t.payment_id|truncatechars:18 }}
+                  {% else %}
+                    <span class="text-muted font-monospace">#TXN-BK-{{ t.id }}</span>
+                  {% endif %}
+                </td>
+
+                <!-- Booking Ref -->
+                <td class="font-monospace fw-extrabold text-nowrap" style="color: #D96B43;">
+                  #BK-{{ t.id }}
+                </td>
+
+                <!-- Passenger -->
+                <td>
+                  <div class="fw-bold text-dark small">{{ t.user.name }}</div>
+                  <div class="text-muted small font-monospace">+91 {{ t.user.mobile }}</div>
+                </td>
+
+                <!-- Route -->
+                <td>
+                  <div class="fw-bold text-dark small">{{ t.get_pickup|truncatechars:26 }}</div>
+                  <div class="text-muted small">&rarr; {{ t.get_destination|truncatechars:26 }}</div>
+                </td>
+
+                <!-- Pilot & Taxi -->
+                <td>
+                  <div class="fw-bold text-dark small">{{ t.taxi.driver.name }}</div>
+                  <span class="badge bg-dark text-white font-monospace small" style="font-size: 0.68rem;">{{ t.taxi.number }}</span>
+                </td>
+
+                <!-- Fare Amount -->
+                <td>
+                  <div class="fw-extrabold fs-6" style="color: #000000;">&#8377; {{ t.get_fare }}</div>
+                  <span class="text-muted font-monospace small" style="font-size: 0.68rem;">{{ t.distance_km|default:'7.5' }} km</span>
+                </td>
+
+                <!-- Payment Method -->
+                <td>
+                  {% if 'online' in t.payment_method|lower or 'razorpay' in t.payment_method|lower %}
+                    <span class="badge rounded-pill font-monospace" style="background:#FFF2EC; color:#D96B43; border: 1px solid #D96B43; font-size: 0.72rem;">
+                      <i class="bi bi-credit-card-2-front me-1"></i> Razorpay Demo
+                    </span>
+                  {% elif 'cash' in t.payment_method|lower or 'cod' in t.payment_method|lower %}
+                    <span class="badge bg-light text-dark border rounded-pill font-monospace" style="font-size: 0.72rem;">
+                      <i class="bi bi-cash me-1 text-success"></i> Cash on Delivery
+                    </span>
+                  {% else %}
+                    <span class="badge bg-light text-muted border rounded-pill font-monospace" style="font-size: 0.72rem;">
+                      {{ t.payment_method|default:"Pending Choice" }}
+                    </span>
+                  {% endif %}
+                </td>
+
+                <!-- Payment Status -->
+                <td>
+                  {% if t.status|lower == 'completed' or t.payment_status|lower == 'paid' or t.payment_status|lower == 'completed' %}
+                    <span class="txn-status-badge badge-paid">
+                      <i class="bi bi-check-circle-fill"></i> Settled
+                    </span>
+                  {% else %}
+                    <span class="txn-status-badge badge-pending">
+                      <i class="bi bi-hourglass-split"></i> Awaiting
+                    </span>
+                  {% endif %}
+                </td>
+
+                <!-- Date -->
+                <td class="text-muted small font-monospace text-nowrap">
+                  {{ t.date|date:"d M Y, h:i A" }}
+                </td>
+
+                <!-- Actions ▾ Dropdown -->
+                <td class="pe-4 text-end">
+                  <div class="dropdown custom-action-dropdown d-inline-block">
+                    <button class="btn btn-sm btn-outline-dark dropdown-toggle rounded-pill px-3 py-1 fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                      Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-2" style="border-radius: 12px; min-width: 195px;">
+                      <li>
+                        <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small fw-semibold" href="{% url 'booking-confirmation' t.id %}" target="_blank">
+                          <i class="bi bi-receipt text-muted"></i> View Voucher &amp; Invoice
+                        </a>
+                      </li>
+                      
+                      {% if t.status|lower != 'completed' and t.payment_status|lower != 'paid' %}
+                      <li>
+                        <button type="button" class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small fw-bold" style="color: #D96B43;" onclick="openPaymentFlow({{ t.id }}, '{{ t.get_fare }}')">
+                          <i class="bi bi-credit-card-2-front-fill"></i> Settle Fare (&#8377;{{ t.get_fare }})
+                        </button>
+                      </li>
+                      {% endif %}
+
+                      <li><hr class="dropdown-divider my-1"></li>
+                      <li>
+                        <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small text-muted" href="tel:+91{{ t.taxi.driver.mobile }}">
+                          <i class="bi bi-telephone"></i> Call Driver (+91 {{ t.taxi.driver.mobile }})
+                        </a>
+                      </li>
+                      {% if is_admin_mode %}
+                      <li>
+                        <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small text-muted" href="tel:+91{{ t.user.mobile }}">
+                          <i class="bi bi-telephone"></i> Call Customer (+91 {{ t.user.mobile }})
+                        </a>
+                      </li>
+                      {% endif %}
+                    </ul>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="10" class="text-center py-5 text-muted">
+                  <i class="bi bi-credit-card fs-1 d-block mb-2 text-muted"></i>
+                  <h5 class="fw-bold text-dark mb-1">No payment transactions found.</h5>
+                  <p class="small text-muted mb-0">Transactions will appear here once bookings are placed and fares settled.</p>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination Footer Bar -->
+      {% if page_obj.has_other_pages %}
+      <div class="p-3 border-top bg-white d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+        <div class="text-muted small">
+          Showing <strong>{{ page_obj.start_index }}</strong> to <strong>{{ page_obj.end_index }}</strong> of <strong>{{ total_matches }}</strong> transactions
+        </div>
+
+        <nav aria-label="Transactions navigation">
+          <ul class="pagination pagination-sm txn-pagination mb-0">
+            <!-- Prev -->
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_method %}&method={{ current_method }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" aria-label="Previous">
+                &laquo; Prev
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">&laquo; Prev</span>
+            </li>
+            {% endif %}
+
+            <!-- Page Numbers -->
+            {% for num in paginator.page_range %}
+              {% if page_obj.number == num %}
+              <li class="page-item active" aria-current="page">
+                <span class="page-link">{{ num }}</span>
+              </li>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ num }}{% if current_method %}&method={{ current_method }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a>
+              </li>
+              {% endif %}
+            {% endfor %}
+
+            <!-- Next -->
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_method %}&method={{ current_method }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" aria-label="Next">
+                Next &raquo;
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">Next &raquo;</span>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% elif total_matches > 0 %}
+      <div class="p-3 border-top bg-white text-muted small text-center text-md-start">
+        Showing all <strong>{{ total_matches }}</strong> payment transactions.
+      </div>
+      {% endif %}
+
+    </div>
+
+  </div>
+</main>
+
+<!-- ==========================================================================
+     PAYMENT SELECTION MODAL (COD vs Razorpay Demo Mode)
+     ========================================================================== -->
+<div class="modal fade no-print" id="paymentsModal" tabindex="-1" aria-labelledby="paymentsModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #FFFFFF !important; border: 2px solid #D96B43 !important;">
+      <div class="modal-header pb-3" style="background: #FFFFFF; border-bottom: 2px solid rgba(217, 107, 67, 0.18);">
+        <div>
+          <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.06em;">Fare Settlement</span>
+          <h5 class="modal-title fw-extrabold mb-0" style="color: #D96B43;" id="paymentsModalLabel">Choose Payment Option</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(45%) sepia(85%) saturate(750%) hue-rotate(345deg);"></button>
+      </div>
+      
+      <div class="modal-body p-4">
+        <!-- Total Fare Due Banner -->
+        <div class="p-3 rounded-4 text-center mb-4" style="background: #FFF9F6; border: 2px solid rgba(217, 107, 67, 0.25);">
+          <span class="small text-uppercase fw-bold" style="color: #D96B43; letter-spacing: 0.06em;">Total Fare Amount Due</span>
+          <div class="fs-1 fw-extrabold mt-1" style="color: #D96B43;">&#8377;<span id="paymentsModalFareAmount">0.00</span></div>
+          <div class="small" style="color: #64748B;">All taxes &amp; city mobility tolls included. Zero surge.</div>
+        </div>
+
+        <div class="d-flex flex-column gap-3">
+          <!-- Option 1: Cash on Delivery (COD) -->
+          <div class="p-3 rounded-4 border bg-white shadow-sm" style="cursor: pointer; transition: all 0.2s;" onclick="submitTransactionPayment('Cash on Delivery', '')">
+            <div class="d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                  <i class="bi bi-cash-stack"></i>
+                </div>
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Pay Cash to Driver (COD)</h6>
+                  <span class="small text-muted">Confirm cash payment or driver UPI QR scan</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+          </div>
+
+          <!-- Option 2: Online Payment Demo -->
+          <div class="p-3 rounded-4 border bg-white shadow-sm" style="cursor: pointer; transition: all 0.2s; border-color: rgba(217, 107, 67, 0.35) !important;" onclick="openTransactionRazorpayCheckout()">
+            <div class="d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.4rem; background: #FFF2EC; color: #D96B43;">
+                  <i class="bi bi-credit-card-2-front"></i>
+                </div>
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold mb-0 text-dark">Online Payment</h6>
+                    <span class="badge font-monospace" style="background-color: #D96B43; color: #FFFFFF; font-size: 0.65rem;">DEMO API</span>
+                  </div>
+                  <span class="small text-muted">Simulate card, net banking, or UPI authorization</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     RAZORPAY DEMO CHECKOUT MODAL
+     ========================================================================== -->
+<div class="modal fade no-print" id="paymentsRzpModal" tabindex="-1" aria-labelledby="paymentsRzpModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <!-- Razorpay Header -->
+      <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: #0C2340;">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-extrabold fs-5" style="letter-spacing: -0.02em;">Razor<span style="color: #3395FF;">pay</span></span>
+          <span class="badge bg-warning text-dark font-monospace" style="font-size: 0.65rem;">TEST MODE</span>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="p-4 bg-light border-bottom">
+        <span class="text-muted small d-block" style="font-size: 0.72rem; text-transform: uppercase;">CABZY DEMO GATEWAY</span>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+          <span class="fw-bold text-dark fs-6" id="rzpBookingRefDisplay">Booking Ride Fare</span>
+          <span class="fs-4 fw-extrabold text-dark">&#8377;<span id="rzpModalAmount">0.00</span></span>
+        </div>
+      </div>
+
+      <div class="p-4 bg-white">
+        <div class="mb-3">
+          <label class="small fw-bold text-muted d-block mb-1" style="font-size: 0.7rem; text-transform: uppercase;">TEST CARD / INSTRUMENT</label>
+          <div class="p-2 border rounded-3 d-flex align-items-center justify-content-between bg-light">
+            <span class="font-monospace small fw-bold text-dark">•••• •••• •••• 4242</span>
+            <span class="badge bg-success small">VISA DEMO</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn w-100 py-3 rounded-pill fw-extrabold shadow-sm d-flex align-items-center justify-content-center gap-2" style="background-color: #3395FF; color: #FFFFFF;" onclick="executeTransactionRazorpay()">
+          <span class="spinner-border spinner-border-sm" id="txnRzpSpinner" style="display: none;" role="status"></span>
+          <span id="txnRzpBtnText"><i class="bi bi-shield-check me-1"></i> Authorize &amp; Pay</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include 'components/footer.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let currentActionBookingId = null;
+  let currentActionFare = '0.00';
+
+  function openPaymentFlow(bookingId, fare) {
+    currentActionBookingId = bookingId;
+    currentActionFare = fare;
+    const amountEl = document.getElementById('paymentsModalFareAmount');
+    if (amountEl) amountEl.textContent = fare;
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentsModal'));
+    modal.show();
+  }
+
+  function openTransactionRazorpayCheckout() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('paymentsModal'));
+    if (modal) modal.hide();
+
+    const rzpAmount = document.getElementById('rzpModalAmount');
+    const rzpRef = document.getElementById('rzpBookingRefDisplay');
+    if (rzpAmount) rzpAmount.textContent = currentActionFare;
+    if (rzpRef) rzpRef.textContent = 'Ride #BK-' + currentActionBookingId;
+
+    const rzpModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentsRzpModal'));
+    rzpModal.show();
+  }
+
+  function executeTransactionRazorpay() {
+    const spinner = document.getElementById('txnRzpSpinner');
+    const text = document.getElementById('txnRzpBtnText');
+    if (spinner) spinner.style.display = 'inline-block';
+    if (text) text.textContent = 'Processing Payment Authorization...';
+
+    setTimeout(() => {
+      const demoPaymentId = 'pay_demo_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+      submitTransactionPayment('Online Payment (Razorpay - Demo)', demoPaymentId);
+    }, 1200);
+  }
+
+  function submitTransactionPayment(method, paymentId) {
+    const formData = new FormData();
+    formData.append('payment_method', method);
+    formData.append('payment_id', paymentId);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch(`/user/booking/${currentActionBookingId}/pay/`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        const m1 = bootstrap.Modal.getInstance(document.getElementById('paymentsModal'));
+        if (m1) m1.hide();
+        const m2 = bootstrap.Modal.getInstance(document.getElementById('paymentsRzpModal'));
+        if (m2) m2.hide();
+
+        alert(`Payment Successful! Settled ₹${currentActionFare} via ${method}. Transaction ID: ${data.payment_id}`);
+        window.location.reload();
+      } else {
+        alert('Payment error: ' + (data.error || 'Failed to complete transaction'));
+      }
+    })
+    .catch(err => {
+      console.error('Payment error:', err);
+      alert('Network error while processing payment. Please try again.');
+    });
+  }
+</script>
+{% endblock %}

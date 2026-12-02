@@ -37,11 +37,11 @@
 
 /* Interlocking Top Statistic Counter Cards */
 .stat-card-clickable {
-  background: #FFFFFF;
-  border: 1px solid rgba(0, 58, 64, 0.08);
-  border-radius: 18px;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 6px 18px rgba(0, 58, 64, 0.04);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   cursor: pointer;
   user-select: none;
@@ -49,14 +49,20 @@
 }
 
 .stat-card-clickable:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(0, 58, 64, 0.09);
-  border-color: rgba(0, 58, 64, 0.22);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+  border-color: #D96B43;
 }
 
 .stat-card-clickable.active {
-  border-color: #003A40;
-  box-shadow: 0 0 0 2px #003A40, 0 10px 24px rgba(0, 58, 64, 0.1);
+  border-color: #D96B43 !important;
+  box-shadow: 0 0 0 2px #D96B43 !important;
+}
+
+.stat-card-clickable .stat-val,
+.stat-card-clickable .fs-3 {
+  color: #000000 !important;
+  font-weight: 800 !important;
 }
 
 /* Integrated Unified Row Search Inputs */
@@ -105,45 +111,44 @@
 }
 
 .booking-item-card.is-latest {
-  border: 2px solid #16a34a;
-  background: linear-gradient(180deg, #FAFCFA 0%, #FFFFFF 100%);
+  border: 2px solid #D96B43;
+  background: #FFFFFF;
 }
 
 /* Contextual Status Badges */
 .badge-status {
-  padding: 0.4rem 0.85rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   white-space: nowrap;
 }
 
 .badge-status-pending {
-  background: #FEF3C7;
-  color: #92400E;
-  border: 1px solid #FDE68A;
+  background: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid #FFEDD5;
 }
 
 .badge-status-approved,
 .badge-status-confirmed {
-  background: #E0F2FE;
-  color: #0369A1;
-  border: 1px solid #BAE6FD;
+  background: #F8FAFC;
+  color: #0F172A;
+  border: 1px solid #E2E8F0;
 }
 
 .badge-status-completed {
-  background: #DCFCE7;
-  color: #15803D;
+  background: #F0FDF4;
+  color: #166534;
   border: 1px solid #BBF7D0;
 }
 
 .badge-status-cancelled {
-  background: #FEE2E2;
-  color: #B91C1C;
+  background: #FEF2F2;
+  color: #991B1B;
   border: 1px solid #FECACA;
 }
 
@@ -174,44 +179,50 @@
 
 .route-dot {
   position: absolute;
-  left: -28px;
-  top: 3px;
-  width: 18px;
-  height: 18px;
+  left: -26px;
+  top: 4px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.65rem;
-  color: #FFFFFF;
 }
 
-.route-dot.pickup { background: #16a34a; }
-.route-dot.drop { background: #d96b43; }
+.route-dot.pickup {
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.route-dot.drop {
+  background: #D96B43;
+  box-shadow: 0 0 0 3px rgba(217, 107, 67, 0.18);
+}
 
 /* Filter Pill Tags */
 .history-filter-pill {
-  padding: 0.5rem 1.1rem;
+  padding: 0.45rem 1.1rem;
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 700;
-  border: 1px solid rgba(0, 58, 64, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.12);
   background: #FFFFFF;
-  color: #475569;
+  color: #334155;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: all 0.2s ease;
   white-space: nowrap;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
 }
 
-.history-filter-pill:hover,
+.history-filter-pill:hover {
+  background: #f8fafc;
+  color: #D96B43;
+  border-color: #D96B43;
+}
+
 .history-filter-pill.active {
-  background: #003A40;
+  background: #D96B43;
   color: #FFFFFF;
-  border-color: #003A40;
+  border-color: #D96B43;
 }
 
 /* Table View Container Wrapper */
@@ -253,11 +264,11 @@
 .action-dropdown-btn:hover,
 .action-dropdown-btn:focus,
 .show > .action-dropdown-btn {
-  background-color: #003A40 !important;
+  background-color: #D96B43 !important;
   color: #ffffff !important;
-  border-color: #003A40 !important;
+  border-color: #D96B43 !important;
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 58, 64, 0.18) !important;
+  box-shadow: 0 6px 18px rgba(217, 107, 67, 0.25) !important;
 }
 
 /* Rotating arrow icon on open */
@@ -369,7 +380,7 @@
         <span class="text-muted small fw-medium">Booking History</span>
       </div>
       <a href="{% url 'user-dashboard' %}#booking-form-card" class="btn-nest-accent btn-sm rounded-pill px-3 py-2 fw-bold text-decoration-none shadow-sm">
-        <i class="bi bi-plus-circle me-1"></i> Book New Taxi
+        Book New Taxi
       </a>
     </div>
 
@@ -387,7 +398,7 @@
         </div>
         <div class="col-lg-4 text-lg-end">
           <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-10 py-2 px-3 rounded-pill border border-white border-opacity-20 text-white small fw-bold">
-            <i class="bi bi-shield-check text-success"></i> All Bookings Verified
+            All Bookings Verified
           </div>
         </div>
       </div>
@@ -398,28 +409,28 @@
       <div class="col-6 col-md-3">
         <div class="stat-card-clickable active" id="statCardAll" onclick="filterBookings('all')">
           <div class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.7rem;">Total Rides</div>
-          <div class="fs-3 fw-extrabold text-dark mt-1">{{ total_bookings }}</div>
+          <div class="fs-3 fw-extrabold mt-1" style="color: #000000 !important;">{{ total_bookings }}</div>
           <div class="text-muted small mt-1" style="font-size: 0.75rem;">All reservations</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="stat-card-clickable" id="statCardPending" onclick="filterBookings('pending')">
           <div class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.7rem;">Pending</div>
-          <div class="fs-3 fw-extrabold text-warning mt-1">{{ pending_count }}</div>
+          <div class="fs-3 fw-extrabold mt-1" style="color: #000000 !important;">{{ pending_count }}</div>
           <div class="text-muted small mt-1" style="font-size: 0.75rem;">Awaiting driver dispatch</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="stat-card-clickable" id="statCardApproved" onclick="filterBookings('approved')">
           <div class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.7rem;">Approved</div>
-          <div class="fs-3 fw-extrabold text-primary mt-1">{{ approved_count }}</div>
+          <div class="fs-3 fw-extrabold mt-1" style="color: #000000 !important;">{{ approved_count }}</div>
           <div class="text-muted small mt-1" style="font-size: 0.75rem;">Confirmed &amp; on route</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="stat-card-clickable" id="statCardCancelled" onclick="filterBookings('cancelled')">
           <div class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.7rem;">Cancelled</div>
-          <div class="fs-3 fw-extrabold text-danger mt-1">{{ cancelled_count }}</div>
+          <div class="fs-3 fw-extrabold mt-1" style="color: #000000 !important;">{{ cancelled_count }}</div>
           <div class="text-muted small mt-1" style="font-size: 0.75rem;">Cancelled bookings</div>
         </div>
       </div>
@@ -434,17 +445,17 @@
           All ({{ total_bookings }})
         </button>
         <button class="history-filter-pill" id="filterBtnPending" onclick="filterBookings('pending')">
-          <i class="bi bi-hourglass-split text-warning"></i> Pending ({{ pending_count }})
+          Pending ({{ pending_count }})
         </button>
         <button class="history-filter-pill" id="filterBtnApproved" onclick="filterBookings('approved')">
-          <i class="bi bi-check-circle-fill text-primary"></i> Approved ({{ approved_count }})
+          Approved ({{ approved_count }})
         </button>
         <button class="history-filter-pill" id="filterBtnCancelled" onclick="filterBookings('cancelled')">
-          <i class="bi bi-x-circle text-danger"></i> Cancelled ({{ cancelled_count }})
+          Cancelled ({{ cancelled_count }})
         </button>
         {% if completed_count > 0 %}
         <button class="history-filter-pill" id="filterBtnCompleted" onclick="filterBookings('completed')">
-          <i class="bi bi-shield-fill-check text-success"></i> Completed ({{ completed_count }})
+          Completed ({{ completed_count }})
         </button>
         {% endif %}
       </div>
@@ -482,8 +493,8 @@
         <div class="booking-item-card {% if b.id == latest_booking_id %}is-latest{% endif %}" data-status="{{ b.status|lower }}" data-ref="#BK-{{ b.id }}" data-taxi="{{ b.taxi.number }}" data-route="{{ b.taxi.source }} {{ b.taxi.destination }}" data-driver="{{ b.taxi.driver.name }}">
           
           {% if b.id == latest_booking_id %}
-          <div class="d-inline-flex align-items-center gap-1 badge bg-success text-white py-1 px-3 rounded-pill fw-bold small mb-3">
-            <i class="bi bi-check-circle-fill"></i> Latest Booking Reservation
+          <div class="d-inline-flex align-items-center badge rounded-pill fw-bold small mb-3" style="background-color: #D96B43; color: #FFFFFF; padding: 0.35rem 0.85rem;">
+            Latest Reservation
           </div>
           {% endif %}
 
@@ -495,29 +506,18 @@
                 <span class="fs-6 fw-extrabold text-dark" style="font-family: monospace;">#BK-{{ b.id }}</span>
                 <!-- Task 57: Display booking status (Pending, Approved, Cancelled) -->
                 {% if b.status|lower == 'pending' %}
-                  <span class="badge-status badge-status-pending">
-                    <i class="bi bi-hourglass-split"></i> Pending
-                  </span>
+                  <span class="badge-status badge-status-pending">Pending</span>
                 {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
-                  <span class="badge-status badge-status-approved">
-                    <i class="bi bi-check-circle-fill"></i> Approved
-                  </span>
+                  <span class="badge-status badge-status-approved">Approved</span>
                 {% elif b.status|lower == 'cancelled' %}
-                  <span class="badge-status badge-status-cancelled">
-                    <i class="bi bi-x-circle-fill"></i> Cancelled
-                  </span>
+                  <span class="badge-status badge-status-cancelled">Cancelled</span>
                 {% elif b.status|lower == 'completed' %}
-                  <span class="badge-status badge-status-completed">
-                    <i class="bi bi-shield-fill-check"></i> Completed
-                  </span>
+                  <span class="badge-status badge-status-completed">Completed</span>
                 {% else %}
-                  <span class="badge-status badge-status-cancelled">
-                    <i class="bi bi-x-circle-fill"></i> {{ b.status }}
-                  </span>
+                  <span class="badge-status badge-status-cancelled">{{ b.status }}</span>
                 {% endif %}
               </div>
-              <div class="text-muted small d-flex align-items-center gap-1">
-                <i class="bi bi-calendar3"></i>
+              <div class="text-muted small">
                 <span>{{ b.date|date:"d M Y, h:i A" }}</span>
               </div>
               <div class="text-muted small mt-1" style="font-size: 0.72rem;">
@@ -529,12 +529,12 @@
             <div class="col-lg-4 col-md-6">
               <div class="route-track">
                 <div class="route-point">
-                  <div class="route-dot pickup"><i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i></div>
+                  <div class="route-dot pickup"></div>
                   <div class="text-muted small" style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Pickup</div>
                   <div class="fw-bold text-dark small text-truncate">{{ b.taxi.source }}</div>
                 </div>
                 <div class="route-point">
-                  <div class="route-dot drop"><i class="bi bi-geo-alt-fill" style="font-size: 0.5rem;"></i></div>
+                  <div class="route-dot drop"></div>
                   <div class="text-muted small" style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">Drop-off</div>
                   <div class="fw-bold text-dark small text-truncate">{{ b.taxi.destination }}</div>
                 </div>
@@ -548,18 +548,18 @@
                 <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em;">Assigned Taxi</div>
                 <div class="d-flex align-items-center gap-1 mt-1">
                   <span class="badge bg-dark text-white fw-bold font-monospace" style="letter-spacing: 0.05em;">{{ b.taxi.number }}</span>
-                  <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-bold small">{{ b.taxi.get_type_display|default:b.taxi.type }}</span>
+                  <span class="badge bg-light text-dark border fw-bold small">{{ b.taxi.get_type_display|default:b.taxi.type }}</span>
                 </div>
               </div>
               <!-- Driver Details -->
               <div>
                 <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em;">Assigned Driver</div>
                 <div class="text-dark small fw-bold text-truncate mt-1">
-                  <i class="bi bi-person-fill text-muted me-1"></i> {{ b.taxi.driver.name }}
+                  {{ b.taxi.driver.name }}
                 </div>
                 <div class="text-muted small font-monospace">
                   <a href="tel:{{ b.taxi.driver.mobile }}" class="text-decoration-none text-muted">
-                    <i class="bi bi-telephone-fill text-success me-1"></i> +91 {{ b.taxi.driver.mobile }}
+                    +91 {{ b.taxi.driver.mobile }}
                   </a>
                 </div>
                 <div class="text-muted small font-monospace" style="font-size: 0.68rem;">
@@ -583,13 +583,11 @@
                 <ul class="dropdown-menu dropdown-menu-end animated-dropdown-menu">
                   <li>
                     <a class="dropdown-item animated-dropdown-item" href="{% url 'booking-confirmation' b.id %}">
-                      <i class="bi bi-receipt-cutoff text-primary"></i>
                       <span>View Receipt Dossier</span>
                     </a>
                   </li>
                   <li>
                     <a class="dropdown-item animated-dropdown-item" href="{% url 'user-taxi-detail' b.taxi.id %}">
-                      <i class="bi bi-car-front-fill text-info"></i>
                       <span>Vehicle &amp; Driver Details</span>
                     </a>
                   </li>
@@ -599,7 +597,6 @@
                     <form method="post" action="{% url 'cancel-booking' b.id %}" onsubmit="return confirm('Are you sure you want to cancel booking #BK-{{ b.id }}?');">
                       {% csrf_token %}
                       <button type="submit" class="dropdown-item animated-dropdown-item dropdown-item-danger">
-                        <i class="bi bi-x-circle-fill text-danger"></i>
                         <span>Cancel Ride</span>
                       </button>
                     </form>
@@ -656,12 +653,12 @@
               <td>
                 <strong style="font-family: monospace;">#BK-{{ b.id }}</strong>
                 {% if b.id == latest_booking_id %}
-                <span class="badge bg-success small ms-1" style="font-size: 0.65rem;">NEW</span>
+                <span class="badge small ms-1" style="background-color: #D96B43; color: #FFFFFF; font-size: 0.65rem;">NEW</span>
                 {% endif %}
               </td>
               <td>
                 <div class="fw-bold text-dark small text-truncate" style="max-width: 220px;">
-                  <i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ b.taxi.source }} &rarr; {{ b.taxi.destination }}
+                  {{ b.taxi.source }} &rarr; {{ b.taxi.destination }}
                 </div>
               </td>
               <!-- Task 58: Relevant Taxi Details -->
@@ -685,13 +682,13 @@
               <td>
                 <!-- Task 57: Display booking status (Pending, Approved, Cancelled) -->
                 {% if b.status|lower == 'pending' %}
-                  <span class="badge-status badge-status-pending"><i class="bi bi-hourglass-split me-1"></i> Pending</span>
+                  <span class="badge-status badge-status-pending">Pending</span>
                 {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
-                  <span class="badge-status badge-status-approved"><i class="bi bi-check-circle-fill me-1"></i> Approved</span>
+                  <span class="badge-status badge-status-approved">Approved</span>
                 {% elif b.status|lower == 'cancelled' %}
-                  <span class="badge-status badge-status-cancelled"><i class="bi bi-x-circle-fill me-1"></i> Cancelled</span>
+                  <span class="badge-status badge-status-cancelled">Cancelled</span>
                 {% elif b.status|lower == 'completed' %}
-                  <span class="badge-status badge-status-completed"><i class="bi bi-shield-fill-check me-1"></i> Completed</span>
+                  <span class="badge-status badge-status-completed">Completed</span>
                 {% else %}
                   <span class="badge-status badge-status-cancelled">{{ b.status }}</span>
                 {% endif %}
@@ -706,13 +703,11 @@
                   <ul class="dropdown-menu dropdown-menu-end animated-dropdown-menu">
                     <li>
                       <a class="dropdown-item animated-dropdown-item" href="{% url 'booking-confirmation' b.id %}">
-                        <i class="bi bi-receipt-cutoff text-primary"></i>
                         <span>View Receipt Dossier</span>
                       </a>
                     </li>
                     <li>
                       <a class="dropdown-item animated-dropdown-item" href="{% url 'user-taxi-detail' b.taxi.id %}">
-                        <i class="bi bi-car-front-fill text-info"></i>
                         <span>Vehicle &amp; Driver Details</span>
                       </a>
                     </li>
@@ -722,7 +717,6 @@
                       <form method="post" action="{% url 'cancel-booking' b.id %}" onsubmit="return confirm('Cancel booking #BK-{{ b.id }}?');">
                         {% csrf_token %}
                         <button type="submit" class="dropdown-item animated-dropdown-item dropdown-item-danger">
-                          <i class="bi bi-x-circle-fill text-danger"></i>
                           <span>Cancel Booking</span>
                         </button>
                       </form>

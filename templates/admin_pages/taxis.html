@@ -28,10 +28,10 @@
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 d-none d-sm-inline-flex align-items-center gap-1 fw-bold">
-                        <i class="bi bi-printer"></i> Print Roster
+                        Print Roster
                     </button>
                     <a href="{% url 'admin_create_taxi' %}" class="btn-nest-accent py-2 px-4 rounded-pill d-inline-flex align-items-center gap-2 shadow-sm text-decoration-none">
-                        <i class="bi bi-plus-circle-fill"></i> Add New Taxi
+                        + Add New Taxi
                     </a>
                     <div class="d-flex align-items-center gap-2 ps-2 border-start">
                         <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 36px; height: 36px; font-size: 0.85rem;">
@@ -225,13 +225,13 @@
                     <form method="get" action="{% url 'admin_taxis' %}" class="row g-2 align-items-center">
                         <div class="col-12 col-sm-6 col-md-3">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-light text-muted"><i class="bi bi-123"></i></span>
+                                <span class="input-group-text bg-light text-muted small fw-bold">No.</span>
                                 <input type="text" name="taxi_number" value="{{ taxi_number|default:'' }}" class="form-control" placeholder="Plate Number (e.g. MH-02)..." />
                             </div>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-light text-danger"><i class="bi bi-geo-alt-fill"></i></span>
+                                <span class="input-group-text bg-light text-muted small fw-bold">From</span>
                                 <input type="text" name="source" list="sourceLocations" value="{{ source|default:'' }}" class="form-control" placeholder="Source Pickup City..." />
                                 <datalist id="sourceLocations">
                                     {% for src in sources %}
@@ -242,7 +242,7 @@
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-light text-success"><i class="bi bi-pin-map-fill"></i></span>
+                                <span class="input-group-text bg-light text-muted small fw-bold">To</span>
                                 <input type="text" name="destination" list="destLocations" value="{{ destination|default:'' }}" class="form-control" placeholder="Destination Drop..." />
                                 <datalist id="destLocations">
                                     {% for dst in destinations %}
@@ -253,7 +253,7 @@
                         </div>
                         <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
                             <button type="submit" class="btn btn-sm btn-nest-primary py-1 px-3 flex-grow-1">
-                                <i class="bi bi-filter me-1"></i> Apply Route Query
+                                Apply Route Query
                             </button>
                             {% if is_filtered %}
                                 <a href="{% url 'admin_taxis' %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="Clear Server Filters">
@@ -339,7 +339,7 @@
                                                 {% elif taxi.type == 'SUV' %}bg-info bg-opacity-10 text-info border border-info border-opacity-25
                                                 {% elif taxi.type == 'HATCHBACK' %}bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25
                                                 {% else %}bg-dark bg-opacity-10 text-dark border{% endif %}">
-                                                <i class="bi bi-car-front me-1"></i> {{ taxi.get_type_display|default:taxi.type }}
+                                                {{ taxi.get_type_display|default:taxi.type }}
                                             </span>
                                         </td>
 
@@ -347,12 +347,10 @@
                                         <td>
                                             <div class="d-flex flex-column gap-1">
                                                 <div class="d-flex align-items-center gap-1 text-dark fw-semibold small">
-                                                    <i class="bi bi-circle-fill text-success" style="font-size: 0.55rem;"></i>
                                                     <span class="text-truncate" style="max-width: 170px;" title="{{ taxi.source }}">{{ taxi.source }}</span>
                                                 </div>
                                                 <div class="d-flex align-items-center gap-1 text-muted small">
-                                                    <i class="bi bi-geo-alt-fill text-danger" style="font-size: 0.65rem;"></i>
-                                                    <span class="text-truncate" style="max-width: 170px;" title="{{ taxi.destination }}">{{ taxi.destination }}</span>
+                                                    <span class="text-truncate" style="max-width: 170px;" title="{{ taxi.destination }}">&rarr; {{ taxi.destination }}</span>
                                                 </div>
                                             </div>
                                         </td>
@@ -384,44 +382,32 @@
                                         <td>
                                             <div class="small">
                                                 <a href="mailto:{{ taxi.driver.email }}" class="text-decoration-none text-muted d-block text-truncate" style="max-width: 160px;" title="{{ taxi.driver.email }}">
-                                                    <i class="bi bi-envelope me-1"></i> {{ taxi.driver.email }}
+                                                    {{ taxi.driver.email }}
                                                 </a>
                                                 <a href="tel:{{ taxi.driver.mobile }}" class="text-decoration-none text-dark fw-semibold">
-                                                    <i class="bi bi-telephone text-success me-1"></i> +91 {{ taxi.driver.mobile }}
+                                                    +91 {{ taxi.driver.mobile }}
                                                 </a>
                                             </div>
                                         </td>
 
                                         <!-- Duty Status with 1-Click Dynamic Toggle -->
                                         <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <button 
-                                                    type="button" 
-                                                    class="btn btn-sm status-toggle-btn p-0 border-0 bg-transparent"
-                                                    onclick="toggleTaxiAvailability({{ taxi.id }}, '{{ taxi.number }}', this)"
-                                                    title="Click to toggle availability"
-                                                >
-                                                    {% if taxi.availability %}
-                                                        <span class="nest-badge nest-badge-completed d-inline-flex align-items-center gap-1 status-badge-pill">
-                                                            <i class="bi bi-check-circle-fill"></i> Available
-                                                        </span>
-                                                    {% else %}
-                                                        <span class="nest-badge nest-badge-offline d-inline-flex align-items-center gap-1 status-badge-pill">
-                                                            <i class="bi bi-x-circle-fill"></i> Unavailable
-                                                        </span>
-                                                    {% endif %}
-                                                </button>
-                                                <!-- Small quick action switch icon -->
-                                                <button 
-                                                    type="button"
-                                                    class="btn btn-outline-secondary btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center"
-                                                    style="width: 24px; height: 24px; font-size: 0.7rem;"
-                                                    onclick="toggleTaxiAvailability({{ taxi.id }}, '{{ taxi.number }}', this)"
-                                                    title="Toggle Status (Available &harr; Unavailable)"
-                                                >
-                                                    <i class="bi bi-arrow-repeat"></i>
-                                                </button>
-                                            </div>
+                                            <button 
+                                                type="button" 
+                                                class="btn btn-sm status-toggle-btn p-0 border-0 bg-transparent"
+                                                onclick="toggleTaxiAvailability({{ taxi.id }}, '{{ taxi.number }}', this)"
+                                                title="Click to toggle availability"
+                                            >
+                                                {% if taxi.availability %}
+                                                    <span class="nest-badge nest-badge-completed d-inline-flex align-items-center status-badge-pill">
+                                                        Available
+                                                    </span>
+                                                {% else %}
+                                                    <span class="nest-badge nest-badge-offline d-inline-flex align-items-center status-badge-pill">
+                                                        Unavailable
+                                                    </span>
+                                                {% endif %}
+                                            </button>
                                         </td>
 
                                         <!-- Actions -->
@@ -770,14 +756,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (statusContainer) {
                     if (data.availability) {
                         statusContainer.innerHTML = `
-                            <span class="nest-badge nest-badge-completed d-inline-flex align-items-center gap-1 status-badge-pill">
-                                <i class="bi bi-check-circle-fill"></i> Available
+                            <span class="nest-badge nest-badge-completed d-inline-flex align-items-center status-badge-pill">
+                                Available
                             </span>
                         `;
                     } else {
                         statusContainer.innerHTML = `
-                            <span class="nest-badge nest-badge-offline d-inline-flex align-items-center gap-1 status-badge-pill">
-                                <i class="bi bi-x-circle-fill"></i> Unavailable
+                            <span class="nest-badge nest-badge-offline d-inline-flex align-items-center status-badge-pill">
+                                Unavailable
                             </span>
                         `;
                     }

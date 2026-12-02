@@ -3,11 +3,139 @@
 
 {% block title %}Fleet Drivers Directory — CabZy Admin{% endblock %}
 
+{% block extra_css %}
+<style>
+  /* ==========================================================================
+     CABZY ADMIN DRIVERS ROSTER STYLING
+     Theme: Pure White (#FFFFFF), Crisp Black Typography (#000000), Brand Copper (#D96B43)
+     ========================================================================== */
+
+  .admin-drivers-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden;
+  }
+
+  /* Filter Roster Buttons */
+  .filter-roster-btn {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    border-radius: 999px !important;
+    padding: 0.4rem 1.1rem !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer;
+    text-decoration: none !important;
+    display: inline-block;
+  }
+  .filter-roster-btn:hover {
+    border-color: #D96B43 !important;
+    color: #D96B43 !important;
+  }
+  .filter-roster-btn.active {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+
+  /* Status Badges */
+  .admin-driver-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge-driver-available {
+    background: #F0FDF4;
+    color: #16a34a;
+    border: 1px solid #16a34a;
+  }
+  .badge-driver-ontrip {
+    background: #FFF9F6;
+    color: #D96B43;
+    border: 1px solid #D96B43;
+  }
+  .badge-driver-offline {
+    background: #F8FAFC;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+  }
+
+  /* Action Dropdown */
+  .custom-action-dropdown .dropdown-toggle {
+    border: 1.5px solid #000000 !important;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 0.78rem !important;
+    transition: all 0.2s ease;
+  }
+  .custom-action-dropdown .dropdown-toggle:hover,
+  .custom-action-dropdown .dropdown-toggle:focus {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+  }
+  .custom-action-dropdown .dropdown-menu {
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+    border-radius: 14px !important;
+    padding: 0.5rem 0 !important;
+  }
+  .custom-action-dropdown .dropdown-item {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 0.45rem 1rem !important;
+    color: #1E293B !important;
+  }
+  .custom-action-dropdown .dropdown-item:hover {
+    background-color: #FFF9F6 !important;
+    color: #D96B43 !important;
+  }
+
+  /* Pagination Bar */
+  .admin-pagination .page-link {
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    border-radius: 999px !important;
+    margin: 0 3px !important;
+    font-weight: 700 !important;
+    font-size: 0.82rem !important;
+    padding: 0.4rem 0.95rem !important;
+    background: #FFFFFF !important;
+    transition: all 0.2s ease;
+  }
+  .admin-pagination .page-link:hover {
+    border-color: #D96B43 !important;
+    color: #D96B43 !important;
+  }
+  .admin-pagination .page-item.active .page-link {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+  .admin-pagination .page-item.disabled .page-link {
+    color: #94a3b8 !important;
+    border-color: #e2e8f0 !important;
+    background: #f8fafc !important;
+    pointer-events: none;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="admin-layout-wrapper">
     {% include 'components/sidebar.html' %}
 
     <main class="admin-main-content">
+        <!-- Dashboard Header Bar -->
         <header class="dashboard-header-bar mb-4">
             <div class="container-fluid d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-3">
@@ -15,18 +143,18 @@
                         <i class="bi bi-list fs-5"></i>
                     </button>
                     <div>
-                        <span class="nest-eyebrow mb-0">Roster Management</span>
-                        <h1 class="dashboard-brand-title m-0">Fleet Drivers Directory.</h1>
+                        <span class="small text-uppercase fw-bold" style="color: #D96B43; letter-spacing: 0.08em;">Roster Management</span>
+                        <h1 class="dashboard-brand-title m-0 text-dark">Fleet Drivers Directory.</h1>
                     </div>
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 36px; height: 36px; font-size: 0.85rem;">
-                            {{ request.session.admin_full_name|default:'A'|slice:":1" }}
+                        <div class="avatar-circle rounded-circle d-flex align-items-center justify-content-center fw-bold" style="background-color: #000000; color: #FFF; width: 36px; height: 36px; font-size: 0.85rem;">
+                            {{ admin_full_name|default:'A'|slice:":1" }}
                         </div>
                         <div class="text-end d-none d-md-block">
-                            <div class="fw-extrabold text-dark small">{{ admin_user.full_name|default:request.session.admin_full_name|default:'Administrator' }}</div>
+                            <div class="fw-extrabold text-dark small">{{ admin_full_name|default:'Administrator' }}</div>
                             <span class="text-muted" style="font-size: 0.7rem;">Dispatch Master</span>
                         </div>
                     </div>
@@ -35,90 +163,229 @@
         </header>
 
         <div class="container-fluid px-3 px-lg-4 pb-5">
-            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-                <form method="get" action="{% url 'admin_drivers' %}" class="d-flex gap-2 flex-grow-1 max-w-md">
-                    <input type="text" name="q" value="{{ search_query|default:'' }}" class="nest-input form-control py-2 px-3" placeholder="Search driver name, license, mobile or email..." />
-                    <button type="submit" class="btn-nest-primary py-2 px-3">Search</button>
-                    {% if search_query %}
-                        <a href="{% url 'admin_drivers' %}" class="btn-nest-outline py-2 px-3">Clear</a>
-                    {% endif %}
-                </form>
-
-                <a href="{% url 'admin_create_driver' %}" class="btn-nest-accent py-2 px-4">+ Add New Driver</a>
-            </div>
-
-            <div class="dashboard-card mb-4">
-                <div class="dashboard-card-header d-flex align-items-center justify-content-between">
+            
+            <!-- Drivers Roster Card -->
+            <div class="admin-drivers-card mb-4">
+                
+                <!-- Filter Bar, Search & Add Driver -->
+                <div class="p-4 border-bottom bg-white d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
                     <div>
-                        <span class="nest-eyebrow mb-0">Roster Database</span>
-                        <h2 class="fs-5 fw-extrabold m-0">Registered Driver Partners</h2>
+                        <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Verified Fleet Pilots</span>
+                        <h2 class="fs-5 fw-extrabold m-0 text-dark">Active Driver Partners ({{ total }})</h2>
                     </div>
-                    <span class="nest-badge nest-badge-completed">Total: {{ total|default:'0' }} Drivers</span>
+
+                    <!-- Filter Pills -->
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a href="{% url 'admin_drivers' %}" class="filter-roster-btn {% if not current_status %}active{% endif %}">
+                            All ({{ total }})
+                        </a>
+                        <a href="{% url 'admin_drivers' %}?status=AVAILABLE" class="filter-roster-btn {% if current_status == 'AVAILABLE' %}active{% endif %}">
+                            Available ({{ available_count }})
+                        </a>
+                        <a href="{% url 'admin_drivers' %}?status=ON_TRIP" class="filter-roster-btn {% if current_status == 'ON_TRIP' %}active{% endif %}">
+                            On Trip ({{ ontrip_count }})
+                        </a>
+                        <a href="{% url 'admin_drivers' %}?status=OFFLINE" class="filter-roster-btn {% if current_status == 'OFFLINE' %}active{% endif %}">
+                            Offline ({{ offline_count }})
+                        </a>
+                    </div>
+
+                    <!-- Search & Add Actions -->
+                    <div class="d-flex align-items-center gap-2">
+                        <form method="get" action="{% url 'admin_drivers' %}" class="d-flex gap-2">
+                            {% if current_status %}
+                            <input type="hidden" name="status" value="{{ current_status }}">
+                            {% endif %}
+                            <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search driver, license, phone..." style="width: 230px; border: 1.5px solid rgba(0,0,0,0.15);">
+                            <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
+                                Search
+                            </button>
+                            {% if search_query %}
+                                <a href="{% url 'admin_drivers' %}{% if current_status %}?status={{ current_status }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            {% endif %}
+                        </form>
+
+                        <a href="{% url 'admin_create_driver' %}" class="btn btn-sm text-white rounded-pill px-3 py-2 fw-bold text-nowrap shadow-sm" style="background-color: #000000;">
+                            + Add Driver
+                        </a>
+                    </div>
                 </div>
 
-                <div class="dashboard-card-body p-0">
+                <!-- Drivers Table -->
+                <div class="p-0 bg-white">
                     <div class="table-responsive">
-                        <table class="nest-table">
-                            <thead>
+                        <table class="table table-hover align-middle mb-0 w-100">
+                            <thead style="background: #F8F9FA; border-bottom: 2px solid rgba(0,0,0,0.06);">
                                 <tr>
-                                    <th># ID</th>
-                                    <th>Driver Name</th>
-                                    <th>Vehicle & License Number</th>
-                                    <th>Phone Number</th>
-                                    <th>Email Address</th>
-                                    <th>Status</th>
-                                    <th class="text-end">Actions</th>
+                                    <th class="ps-4 py-3 text-uppercase font-monospace text-muted small">Pilot ID</th>
+                                    <th class="py-3 text-uppercase text-muted small">Driver Name</th>
+                                    <th class="py-3 text-uppercase text-muted small">Vehicle &amp; Commercial License</th>
+                                    <th class="py-3 text-uppercase text-muted small">Contact Mobile</th>
+                                    <th class="py-3 text-uppercase text-muted small">Email Address</th>
+                                    <th class="py-3 text-uppercase text-muted small">Duty Status</th>
+                                    <th class="pe-4 py-3 text-end text-uppercase text-muted small">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for driver in driver %}
-                                    <tr>
-                                        <td class="fw-extrabold" style="color: var(--nest-copper);">#DR-109{{ driver.id }}</td>
-                                        <td class="fw-bold">
-                                            <a href="{% url 'admin_driver_detail' driver.id %}" class="text-dark text-decoration-none hover-primary">{{ driver.name }}</a>
-                                        </td>
-                                        <td>
-                                            <div class="fw-semibold">{{ driver.vehicle_name|default:'Toyota Camry Hybrid' }}</div>
-                                            <div class="text-muted small">License: {{ driver.license_number }}</div>
-                                        </td>
-                                        <td>+91 {{ driver.mobile }}</td>
-                                        <td>{{ driver.email }}</td>
-                                        <td>
-                                            {% if driver.status == 'AVAILABLE' %}
-                                                <span class="nest-badge nest-badge-completed">Available</span>
-                                            {% elif driver.status == 'ON_TRIP' %}
-                                                <span class="nest-badge nest-badge-pending">On Trip</span>
-                                            {% else %}
-                                                <span class="nest-badge nest-badge-offline">Offline</span>
-                                            {% endif %}
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="btn-group btn-group-sm">
-                                                <a href="{% url 'admin_driver_detail' driver.id %}" class="btn btn-outline-secondary rounded-pill me-1 py-1 px-2" title="View Profile">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                                <a href="{% url 'admin_edit_driver' driver.id %}" class="btn btn-outline-warning rounded-pill me-1 py-1 px-2" title="Edit Driver">
-                                                    <i class="bi bi-pencil"></i>
-                                                </a>
-                                                <a href="{% url 'admin_delete_driver' driver.id %}" class="btn btn-outline-danger rounded-pill py-1 px-2" title="Delete Driver">
-                                                    <i class="bi bi-trash"></i>
-                                                </a>
+                                {% for d in drivers %}
+                                <tr>
+                                    <!-- Driver ID -->
+                                    <td class="ps-4 font-monospace fw-extrabold text-nowrap" style="color: #D96B43;">
+                                        #DR-109{{ d.id }}
+                                    </td>
+
+                                    <!-- Driver Name & Avatar -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 34px; height: 34px; background: #000000; font-size: 0.8rem;">
+                                                {{ d.name|slice:":1" }}
                                             </div>
-                                        </td>
-                                    </tr>
+                                            <div>
+                                                <a href="{% url 'admin_driver_detail' d.id %}" class="fw-bold text-dark text-decoration-none">
+                                                    {{ d.name }}
+                                                </a>
+                                                <div class="text-muted small" style="font-size: 0.72rem;">Pilot Since {{ d.created_at|date:"M Y"|default:"2026" }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Vehicle & License -->
+                                    <td>
+                                        <div class="fw-bold text-dark small">{{ d.vehicle_name|default:'Toyota Camry Hybrid' }}</div>
+                                        <span class="badge bg-light text-dark border font-monospace small">License: {{ d.license_number }}</span>
+                                    </td>
+
+                                    <!-- Phone -->
+                                    <td class="font-monospace fw-semibold text-nowrap">
+                                        +91 {{ d.mobile }}
+                                    </td>
+
+                                    <!-- Email -->
+                                    <td class="text-muted small">
+                                        {{ d.email }}
+                                    </td>
+
+                                    <!-- Duty Status Badge -->
+                                    <td>
+                                        {% if d.status == 'AVAILABLE' %}
+                                            <span class="admin-driver-badge badge-driver-available">Available</span>
+                                        {% elif d.status == 'ON_TRIP' %}
+                                            <span class="admin-driver-badge badge-driver-ontrip">On Trip</span>
+                                        {% else %}
+                                            <span class="admin-driver-badge badge-driver-offline">Offline</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Unified Actions Dropdown -->
+                                    <td class="pe-4 text-end">
+                                        <div class="dropdown custom-action-dropdown d-inline-block">
+                                            <button class="btn btn-sm btn-outline-dark dropdown-toggle rounded-pill px-3 py-1 fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                Actions
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-2" style="border-radius: 12px; min-width: 190px;">
+                                                <li>
+                                                    <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small fw-semibold" href="{% url 'admin_driver_detail' d.id %}">
+                                                        <i class="bi bi-person-badge text-muted"></i> View Pilot Dossier
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small fw-semibold" href="{% url 'admin_edit_driver' d.id %}">
+                                                        <i class="bi bi-pencil-square text-muted"></i> Edit Particulars
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small text-muted" href="tel:+91{{ d.mobile }}">
+                                                        <i class="bi bi-telephone"></i> Call Pilot (+91 {{ d.mobile }})
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small text-muted" href="mailto:{{ d.email }}">
+                                                        <i class="bi bi-envelope"></i> Send Email
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <a class="dropdown-item py-1 px-3 d-flex align-items-center gap-2 small fw-bold text-danger" href="{% url 'admin_delete_driver' d.id %}">
+                                                        <i class="bi bi-trash-fill"></i> Remove Pilot
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
                                 {% empty %}
-                                    <tr>
-                                        <td colspan="7" class="text-center py-5 text-muted">
-                                            <i class="bi bi-car-front fs-2 d-block text-muted mb-2"></i>
-                                            <h4 class="fs-5 fw-bold text-dark">No drivers registered yet.</h4>
-                                            <p class="small text-muted mb-3">Click "+ Add New Driver" to add your first driver to the fleet roster.</p>
-                                        </td>
-                                    </tr>
+                                <tr>
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="bi bi-person-x fs-1 d-block mb-2 text-muted"></i>
+                                        <h5 class="fw-bold text-dark mb-1">No drivers found matching query.</h5>
+                                        <p class="small text-muted mb-0">Try clearing your search query or registering a new driver.</p>
+                                    </td>
+                                </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
                 </div>
+
+                <!-- Pagination Footer Bar -->
+                {% if page_obj.has_other_pages %}
+                <div class="p-3 border-top bg-white d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                    <div class="text-muted small">
+                        Showing <strong>{{ page_obj.start_index }}</strong> to <strong>{{ page_obj.end_index }}</strong> of <strong>{{ total_matches }}</strong> drivers
+                    </div>
+
+                    <nav aria-label="Drivers navigation">
+                        <ul class="pagination pagination-sm admin-pagination mb-0">
+                            <!-- Previous Page -->
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" aria-label="Previous">
+                                    &laquo; Prev
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&laquo; Prev</span>
+                            </li>
+                            {% endif %}
+
+                            <!-- Page Numbers -->
+                            {% for num in paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <li class="page-item active" aria-current="page">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            <!-- Next Page -->
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" aria-label="Next">
+                                    Next &raquo;
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Next &raquo;</span>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% elif total_matches > 0 %}
+                <div class="p-3 border-top bg-white text-muted small text-center text-md-start">
+                    Showing all <strong>{{ total_matches }}</strong> registered driver partners.
+                </div>
+                {% endif %}
+
             </div>
         </div>
     </main>

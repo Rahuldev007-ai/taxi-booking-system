@@ -176,30 +176,112 @@
     border: 1px solid rgba(255, 255, 255, 0.18);
   }
 
-  /* Ride Roster Cards */
+  /* Filter Roster Buttons */
+  .filter-roster-btn {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    border-radius: 999px !important;
+    padding: 0.38rem 1rem !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer;
+    text-decoration: none !important;
+    display: inline-block;
+  }
+  .filter-roster-btn:hover {
+    border-color: #D96B43 !important;
+    color: #D96B43 !important;
+  }
+  .filter-roster-btn.active {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+
+  /* Ride Roster Cards - Clean Pure White & Black Theme */
   .roster-card {
-    background: #FFFFFF;
-    border: 1px solid rgba(0, 58, 64, 0.08);
-    border-radius: 18px;
-    padding: 1.25rem 1.4rem;
-    margin-bottom: 1rem;
-    box-shadow: 0 3px 12px rgba(0, 58, 64, 0.03);
-    transition: all 0.2s ease;
+    background: #FFFFFF !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    border-radius: 18px !important;
+    padding: 1.25rem 1.5rem !important;
+    margin-bottom: 1rem !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+    transition: all 0.2s ease !important;
   }
   .roster-card:hover {
-    border-color: rgba(0, 58, 64, 0.2);
-    box-shadow: 0 8px 22px rgba(0, 58, 64, 0.07);
+    border-color: rgba(217, 107, 67, 0.3) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06) !important;
   }
-  .roster-card.pending-job {
-    border-left: 5px solid #EAB308;
-    background: linear-gradient(180deg, #FFFCF2 0%, #FFFFFF 100%);
+
+  /* Animated Action Dropdown Component */
+  .custom-action-dropdown {
+    position: relative;
+    display: inline-block;
   }
-  .roster-card.confirmed-job {
-    border-left: 5px solid #0284C7;
-    background: linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 100%);
+  .action-dropdown-btn {
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    padding: 0.4rem 1rem !important;
+    background-color: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.2) !important;
+    color: #000000 !important;
+    letter-spacing: 0.02em;
+    transition: all 0.2s ease !important;
+    user-select: none;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
   }
-  .roster-card.completed-job {
-    border-left: 5px solid #16A34A;
+  .action-dropdown-btn:hover,
+  .action-dropdown-btn:focus,
+  .show > .action-dropdown-btn {
+    background-color: #D96B43 !important;
+    color: #ffffff !important;
+    border-color: #D96B43 !important;
+    box-shadow: 0 4px 14px rgba(217, 107, 67, 0.25) !important;
+  }
+  .action-dropdown-btn .dropdown-arrow-icon {
+    font-size: 0.72rem;
+    transition: transform 0.2s ease;
+    display: inline-block;
+  }
+  .show > .action-dropdown-btn .dropdown-arrow-icon {
+    transform: rotate(180deg);
+  }
+  .animated-dropdown-menu {
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    min-width: 215px !important;
+    padding: 0.5rem !important;
+    margin-top: 6px !important;
+    z-index: 1060 !important;
+  }
+  .animated-dropdown-item {
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: #1e293b !important;
+    border-radius: 8px !important;
+    padding: 0.5rem 0.8rem !important;
+    transition: all 0.15s ease !important;
+    cursor: pointer;
+    border: none !important;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    text-decoration: none;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .animated-dropdown-item:hover {
+    background-color: #f8fafc !important;
+    color: #D96B43 !important;
+    transform: translateX(3px);
   }
 
   /* Action Buttons */
@@ -272,27 +354,12 @@
                         <i class="bi bi-list fs-5"></i>
                     </button>
                     <div>
-                        <span class="nest-eyebrow mb-0">CabZy Driver Network</span>
-                        <h1 class="dashboard-brand-title m-0">Driver Partner Console.</h1>
+                        <span class="nest-eyebrow mb-0">CabZy Driver</span>
+                        <h2 class="dashboard-brand-title m-0">Driver Partner Console.</h2>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center gap-3">
-                    <!-- Duty Indicator Badge -->
-                    {% if driver_obj.status == 'AVAILABLE' %}
-                        <div class="d-none d-sm-inline-flex align-items-center gap-2 bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1 px-3 rounded-pill fw-bold small">
-                            <span class="live-beacon beacon-online"></span> On-Duty (Live Radar)
-                        </div>
-                    {% elif driver_obj.status == 'ON_TRIP' %}
-                        <div class="d-none d-sm-inline-flex align-items-center gap-2 bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 py-1 px-3 rounded-pill fw-bold small">
-                            <i class="bi bi-compass-fill"></i> Passenger on Board
-                        </div>
-                    {% else %}
-                        <div class="d-none d-sm-inline-flex align-items-center gap-2 bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 py-1 px-3 rounded-pill fw-bold small">
-                            <i class="bi bi-moon-fill"></i> Off-Duty
-                        </div>
-                    {% endif %}
-
+                <div class="d-flex align-items-center gap-3 mt-3">
                     <!-- Driver Profile Capsule -->
                     <a href="{% url 'driver-profile' %}" class="d-flex align-items-center gap-2 text-decoration-none bg-white py-1 px-2 pe-3 rounded-pill border shadow-sm">
                         <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 34px; height: 34px; font-size: 0.85rem;">
@@ -312,26 +379,13 @@
             <!-- 1. HERO COCKPIT BANNER & 1-CLICK DUTY STATUS SWITCHER -->
             <div class="driver-hero-banner mb-4">
                 <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
-                    <div class="col-lg-7">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="badge bg-white bg-opacity-15 text-white border border-white border-opacity-25 py-1 px-3 rounded-pill small fw-bold">
-                                <i class="bi bi-shield-check text-success me-1"></i> Fleet Verified Partner
-                            </span>
-                            {% if primary_taxi %}
-                            <span class="driver-plate-tag">
-                                <span class="country-tag">IND</span>
-                                <span>{{ primary_taxi.number }}</span>
-                            </span>
-                            {% endif %}
-                        </div>
+                    <div class="col-lg-7">  
 
                         <h2 class="fs-2 fw-extrabold text-white mb-2" style="font-family: var(--nest-font-serif);">
                             Welcome to Shift, {{ driver_obj.name }}!
                         </h2>
                         <p class="text-white-50 mb-0 small" style="max-width: 580px;">
                             Vehicle: <strong class="text-white">{{ driver_obj.vehicle_name|default:'Toyota Camry Hybrid' }}</strong>
-                            <span class="mx-2">&bull;</span>
-                            Assigned Route: <strong class="text-white">{{ primary_taxi.source|default:'Central Hub' }} &rarr; {{ primary_taxi.destination|default:'City Airport' }}</strong>
                         </p>
                     </div>
 
@@ -368,17 +422,14 @@
                 <!-- KPI 1: Today's Earnings -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="driver-kpi-card">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="nest-eyebrow mb-0">Shift Revenue</span>
-                            <div class="avatar-circle" style="background-color: #EAF7EF; color: #16a34a; width: 40px; height: 40px;">
-                                <i class="bi bi-wallet2 fs-5"></i>
-                            </div>
                         </div>
                         <div>
-                            <div class="fs-2 fw-extrabold text-dark mb-1">&#8377; {{ today_earnings }}</div>
+                            <div class="fs-2 fw-extrabold text-dark ">&#8377; {{ today_earnings }}</div>
                             <div class="d-flex align-items-center gap-1 text-success small fw-semibold">
                                 <i class="bi bi-arrow-up-right"></i>
-                                <span>{{ completed_count|default:"8" }} rides finished today</span>
+                                <span class="text-dark">{{ completed_count|default:"8" }} rides finished today</span>
                             </div>
                         </div>
                         <div class="progress mt-3" style="height: 5px;">
@@ -392,16 +443,13 @@
                     <div class="driver-kpi-card">
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <span class="nest-eyebrow mb-0">Passenger Score</span>
-                            <div class="avatar-circle" style="background-color: #FEF3C7; color: #D97706; width: 40px; height: 40px;">
-                                <i class="bi bi-star-fill fs-5"></i>
-                            </div>
                         </div>
                         <div>
                             <div class="fs-2 fw-extrabold text-dark mb-1">
                                 4.96 <span class="fs-6 text-muted fw-normal">/ 5.0</span>
                             </div>
-                            <div class="text-warning small fw-bold">
-                                <i class="bi bi-patch-check-fill text-warning me-1"></i> Top 5% Gold Fleet Partner
+                            <div class="text-dark small fw-bold">
+                                Top 5% Gold Fleet Partner
                             </div>
                         </div>
                         <div class="text-muted small mt-3" style="font-size: 0.72rem;">
@@ -414,15 +462,12 @@
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="driver-kpi-card">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <span class="nest-eyebrow mb-0">Assigned Dispatch</span>
-                            <div class="avatar-circle" style="background-color: #E0F2FE; color: #0284c7; width: 40px; height: 40px;">
-                                <i class="bi bi-journal-check fs-5"></i>
-                            </div>
+                            <span class="nest-eyebrow mb-0">Assigned Rides</span>
+                            
                         </div>
                         <div>
                             <div class="fs-2 fw-extrabold text-dark mb-1">{{ total_assigned }}</div>
-                            <div class="text-primary small fw-semibold">
-                                <i class="bi bi-hourglass-split me-1"></i> {{ pending_count }} awaiting acceptance
+                            <div class="text-dark small fw-semibold"> {{ pending_count }} awaiting acceptance
                             </div>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-muted small mt-3" style="font-size: 0.72rem;">
@@ -437,14 +482,11 @@
                     <div class="driver-kpi-card">
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <span class="nest-eyebrow mb-0">Acceptance Rate</span>
-                            <div class="avatar-circle" style="background-color: rgba(0, 58, 64, 0.08); color: #003A40; width: 40px; height: 40px;">
-                                <i class="bi bi-speedometer2 fs-5"></i>
-                            </div>
+                            
                         </div>
                         <div>
                             <div class="fs-2 fw-extrabold text-dark mb-1">98.8%</div>
-                            <div class="text-success small fw-semibold">
-                                <i class="bi bi-check-circle-fill me-1"></i> Zero Cancellation Bonus
+                            <div class="text-dark small fw-semibold"> Zero Cancellation Bonus
                             </div>
                         </div>
                         <div class="text-muted small mt-3" style="font-size: 0.72rem;">
@@ -528,7 +570,6 @@
                                 <div class="p-3 rounded-4 mb-3 text-center" style="background: linear-gradient(135deg, #F8FAFA 0%, #EEF4F4 100%); border: 1px solid rgba(0, 58, 64, 0.1);">
                                     <span class="text-muted small text-uppercase fw-bold d-block mb-1" style="font-size: 0.68rem; letter-spacing: 0.08em;">Official Registration</span>
                                     <div class="driver-plate-tag fs-5 px-3 py-1 my-1">
-                                        <span class="country-tag">IND</span>
                                         <span>{{ primary_taxi.number|default:driver_obj.taxi_number|default:'GJ-03-MN-2900' }}</span>
                                     </div>
                                     <div class="fw-bold text-dark mt-1">{{ driver_obj.vehicle_name|default:'Toyota Camry Hybrid 2.5L' }}</div>
@@ -537,19 +578,19 @@
                                 <!-- Compliance Checklist -->
                                 <ul class="list-unstyled mb-0">
                                     <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
-                                        <span class="text-muted small"><i class="bi bi-shield-check text-success me-2"></i>Commercial Permit</span>
+                                        <span class="text-muted small">Commercial Permit</span>
                                         <strong class="text-dark small">Verified Active</strong>
                                     </li>
                                     <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
-                                        <span class="text-muted small"><i class="bi bi-patch-check text-success me-2"></i>PUC &amp; Fitness</span>
+                                        <span class="text-muted small">PUC &amp; Fitness</span>
                                         <strong class="text-dark small">Valid thru 2027</strong>
                                     </li>
                                     <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
-                                        <span class="text-muted small"><i class="bi bi-file-earmark-medical text-success me-2"></i>Passenger Insurance</span>
+                                        <span class="text-muted small">Passenger Insurance</span>
                                         <strong class="text-dark small">&#8377; 10 Lakh Covered</strong>
                                     </li>
                                     <li class="d-flex align-items-center justify-content-between py-2">
-                                        <span class="text-muted small"><i class="bi bi-telephone-outbound text-primary me-2"></i>Dispatch Hotline</span>
+                                        <span class="text-muted small">Dispatch Hotline</span>
                                         <strong class="text-primary small">1800-CABZY-HELP</strong>
                                     </li>
                                 </ul>
@@ -557,10 +598,10 @@
 
                             <div class="mt-3 pt-3 border-top d-flex gap-2">
                                 <a href="{% url 'driver-profile' %}" class="btn btn-outline-dark btn-sm rounded-pill flex-fill fw-bold py-2">
-                                    <i class="bi bi-person-badge me-1"></i> Edit Profile
+                                   Edit Profile
                                 </a>
                                 <button type="button" class="btn btn-light btn-sm rounded-pill flex-fill fw-bold border py-2" onclick="window.print()">
-                                    <i class="bi bi-printer me-1"></i> Shift Report
+                                     Shift Report
                                 </button>
                             </div>
                         </div>
@@ -570,29 +611,29 @@
             </div>
 
             <!-- 4. ASSIGNED RIDES ROSTER (LIVE DISPATCH JOBS) -->
-            <div class="dashboard-card mb-4">
-                <div class="dashboard-card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="dashboard-card mb-4" style="background: #FFFFFF;">
+                <div class="dashboard-card-header d-flex flex-wrap align-items-center justify-content-between gap-3 bg-white border-bottom">
                     <div>
                         <span class="nest-eyebrow mb-0">Passenger Queue</span>
-                        <h2 class="fs-4 fw-extrabold m-0">Assigned Trips &amp; Dispatch Roster</h2>
+                        <h2 class="fs-4 fw-extrabold m-0 text-dark">Assigned Trips &amp; Dispatch Roster</h2>
                     </div>
 
                     <!-- Filter badges -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button class="btn btn-sm btn-dark rounded-pill px-3 fw-bold" onclick="filterRoster('all', this)">
+                        <button class="filter-roster-btn active" onclick="filterRoster('all', this)">
                             All Dispatches ({{ total_assigned }})
                         </button>
-                        <button class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold" onclick="filterRoster('pending', this)">
+                        <button class="filter-roster-btn" onclick="filterRoster('pending', this)">
                             Pending ({{ pending_count }})
                         </button>
-                        <a href="{% url 'driver-dashboard' %}?status=approved" class="btn btn-sm {% if status_filter == 'approved' or status_filter == 'confirmed' %}btn-primary text-white{% else %}btn-outline-primary{% endif %} rounded-pill px-3 fw-bold" onclick="filterRoster('approved', this); return false;">
-                            <i class="bi bi-check-circle-fill me-1"></i> Approved ({{ approved_count|default:active_count }})
-                        </a>
-                        <a href="{% url 'driver-dashboard' %}?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' or status_filter == 'cancelled' %}btn-danger text-white{% else %}btn-outline-danger{% endif %} rounded-pill px-3 fw-bold" onclick="filterRoster('rejected', this); return false;">
-                            <i class="bi bi-x-circle-fill me-1"></i> Rejected ({{ rejected_count|default:cancelled_count }})
-                        </a>
-                        <button class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" onclick="filterRoster('completed', this)">
-                            Completed ({{ completed_count }})
+                        <button class="filter-roster-btn" onclick="filterRoster('approved', this)">
+                            Approved ({{ approved_count|default:active_count }})
+                        </button>
+                        <button class="filter-roster-btn" onclick="filterRoster('rejected', this)">
+                            Rejected
+                        </button>
+                        <button class="filter-roster-btn" onclick="filterRoster('completed', this)">
+                            Completed
                         </button>
                     </div>
                 </div>
@@ -601,126 +642,202 @@
                     {% if bookings %}
                         <div id="rosterListContainer">
                             {% for b in bookings %}
-                            <div class="roster-card {% if b.status|lower == 'pending' %}pending-job{% elif b.status|lower == 'confirmed' %}confirmed-job{% elif b.status|lower == 'completed' %}completed-job{% endif %}" data-status="{{ b.status|lower }}">
+                            <div class="roster-card" data-status="{{ b.status|lower }}">
                                 <div class="row g-3 align-items-center">
                                     
                                     <!-- 1. Ref & Status -->
-                                    <div class="col-lg-3 col-md-4">
-                                        <div class="d-flex align-items-center gap-2 mb-1">
-                                            <span class="fs-6 fw-extrabold text-dark" style="font-family: monospace;">#BK-{{ b.id }}</span>
+                                    <div class="col-lg-3 col-md-6">
+                                        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                            <span class="fs-6 fw-extrabold text-dark text-nowrap" style="font-family: monospace;">#BK-{{ b.id }}</span>
                                             {% if b.status|lower == 'pending' %}
-                                                <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-1 small">
-                                                    <i class="bi bi-hourglass-split"></i> Pending
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #FFFFFF; color: #D96B43; border: 1.5px solid #D96B43;">
+                                                    Pending
                                                 </span>
-                                            {% elif b.status|lower == 'confirmed' %}
-                                                <span class="badge bg-primary text-white fw-bold rounded-pill px-2 py-1 small">
-                                                    <i class="bi bi-compass-fill"></i> Confirmed / Active
+                                            {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #000000; color: #FFFFFF; border: 1.5px solid #000000;">
+                                                    Accepted
+                                                </span>
+                                            {% elif b.status|lower == 'picked up' or b.status|lower == 'on trip' %}
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #000000; color: #FFFFFF; border: 1.5px solid #000000;">
+                                                    On Trip
+                                                </span>
+                                            {% elif b.status|lower == 'dropped off' or b.status|lower == 'awaiting payment' %}
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #FFFFFF; color: #D96B43; border: 1.5px solid #D96B43;">
+                                                    Dropped Off / Awaiting Payment
                                                 </span>
                                             {% elif b.status|lower == 'completed' %}
-                                                <span class="badge bg-success text-white fw-bold rounded-pill px-2 py-1 small">
-                                                    <i class="bi bi-check-circle-fill"></i> Completed
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #FFFFFF; color: #000000; border: 1.5px solid #000000;">
+                                                    Completed
                                                 </span>
-                                            {% elif b.status|lower == 'rejected' %}
-                                                <span class="badge bg-danger text-white fw-bold rounded-pill px-2 py-1 small">
-                                                    <i class="bi bi-x-circle-fill"></i> Rejected
+                                            {% elif b.status|lower == 'rejected' or b.status|lower == 'cancelled' %}
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background: #FFFFFF; color: #64748B; border: 1.5px solid #CBD5E1;">
+                                                    Rejected
                                                 </span>
                                             {% else %}
-                                                <span class="badge bg-secondary text-white fw-bold rounded-pill px-2 py-1 small">
+                                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold bg-white text-dark border" style="border: 1.5px solid #000000;">
                                                     {{ b.status }}
                                                 </span>
                                             {% endif %}
                                         </div>
                                         <div class="text-muted small">
-                                            <i class="bi bi-clock me-1"></i> Scheduled: <strong>{{ b.date|date:"d M Y, h:i A" }}</strong>
+                                            Scheduled: <strong class="text-dark">{{ b.date|date:"d M Y, h:i A" }}</strong>
                                         </div>
                                     </div>
 
                                     <!-- 2. Passenger, Taxi & Route (Task 63: Display taxi, user name, source, destination, and price) -->
-                                    <div class="col-lg-4 col-md-4">
-                                        <div class="d-flex align-items-center gap-2 mb-1">
-                                            <span class="badge bg-dark text-white font-monospace" style="font-size: 0.68rem;">
-                                                <i class="bi bi-car-front-fill text-warning me-1"></i> Taxi: {{ b.taxi.number }}
+                                    <div class="col-lg-4 col-md-6">
+                                        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                            <span class="badge bg-dark text-white font-monospace" style="font-size: 0.68rem; letter-spacing: 0.04em;">
+                                                Taxi: {{ b.taxi.number }}
                                             </span>
                                             <span class="text-muted small">|</span>
                                             <span class="fw-bold text-dark small">
-                                                <i class="bi bi-person-fill text-primary me-1"></i> User Name: {{ b.user.name }}
+                                                User: {{ b.user.name }}
                                             </span>
                                         </div>
                                         <div class="d-flex align-items-center gap-2 small text-dark">
-                                            <span class="text-success fw-bold text-truncate" style="max-width: 140px;" title="Source">
-                                                <i class="bi bi-circle-fill" style="font-size: 0.4rem;"></i> Source: {{ b.taxi.source }}
+                                            <span class="fw-bold text-dark text-truncate" style="max-width: 140px;" title="Source: {{ b.get_pickup }}">
+                                                {{ b.get_pickup }}
                                             </span>
-                                            <i class="bi bi-arrow-right text-muted"></i>
-                                            <span class="text-danger fw-bold text-truncate" style="max-width: 140px;" title="Destination">
-                                                <i class="bi bi-geo-alt-fill" style="font-size: 0.5rem;"></i> Destination: {{ b.taxi.destination }}
+                                            <span class="text-muted">&rarr;</span>
+                                            <span class="fw-bold text-dark text-truncate" style="max-width: 140px;" title="Destination: {{ b.get_destination }}">
+                                                {{ b.get_destination }}
                                             </span>
                                         </div>
                                     </div>
 
                                     <!-- 3. Price / Fare -->
-                                    <div class="col-lg-2 col-md-4">
-                                        <div class="text-muted small" style="font-size: 0.7rem; text-transform: uppercase; font-weight: 700;">Price</div>
-                                        <div class="fs-5 fw-extrabold text-success">Price: &#8377; {{ b.taxi.price }}</div>
-                                        <div class="text-muted small" style="font-size: 0.68rem;">Cash / UPI at Drop</div>
+                                    <div class="col-lg-2 col-md-6">
+                                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Price</div>
+                                        <div class="fs-5 fw-extrabold text-dark mt-1" style="color: #000000 !important;">&#8377; {{ b.get_fare }}</div>
+                                        <div class="text-muted small" style="font-size: 0.68rem;">{% if b.payment_method %}{{ b.payment_method }}{% else %}COD / Online{% endif %}</div>
                                     </div>
 
-                                    <!-- 4. Interactive Driver Action Controls -->
-                                    <div class="col-lg-3 col-md-12 text-lg-end">
-                                        <div class="d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
-                                            {% if b.status|lower == 'pending' %}
-                                                <!-- Task 64: Add "Accept" and "Reject" buttons -->
-                                                <form method="post" action="{% url 'driver-dashboard' %}" class="d-inline">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="booking_id" value="{{ b.id }}">
-                                                    <input type="hidden" name="action" value="accept">
-                                                    <input type="hidden" name="driver_response" value="accept">
-                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold btn-driver-accept btn-accept shadow-sm">
-                                                        <i class="bi bi-check-lg me-1"></i> Accept
-                                                    </button>
-                                                </form>
+                                    <!-- 4. Interactive Driver Action Dropdown -->
+                                    <div class="col-lg-3 col-md-6 text-lg-end">
+                                        <div class="d-flex align-items-center justify-content-lg-end gap-2">
+                                            <div class="dropdown custom-action-dropdown">
+                                                <button class="btn btn-sm action-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                    <span>Actions</span>
+                                                    <i class="bi bi-chevron-down dropdown-arrow-icon"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end animated-dropdown-menu">
+                                                    {% if b.status|lower == 'pending' %}
+                                                        <li>
+                                                            <form method="post" action="{% url 'driver-dashboard' %}">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="booking_id" value="{{ b.id }}">
+                                                                <input type="hidden" name="action" value="accept">
+                                                                <input type="hidden" name="driver_response" value="accept">
+                                                                <button type="submit" class="dropdown-item animated-dropdown-item text-dark fw-bold">
+                                                                    Accept Ride
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        <li>
+                                                            <form method="post" action="{% url 'driver-dashboard' %}" onsubmit="return confirm('Are you sure you want to reject this ride request?');">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="booking_id" value="{{ b.id }}">
+                                                                <input type="hidden" name="action" value="reject">
+                                                                <input type="hidden" name="driver_response" value="reject">
+                                                                <button type="submit" class="dropdown-item animated-dropdown-item text-danger fw-semibold">
+                                                                    Reject Ride
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
+                                                        <li>
+                                                            <button type="button" class="dropdown-item animated-dropdown-item text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#otpModal-{{ b.id }}">
+                                                                Verify OTP &amp; Start Trip
+                                                            </button>
+                                                        </li>
+                                                        <li>
+                                                            <a class="dropdown-item animated-dropdown-item text-dark" href="https://www.google.com/maps/dir/?api=1&destination={{ b.get_pickup|urlencode }}" target="_blank" rel="noopener">
+                                                                Navigate to Pickup
+                                                            </a>
+                                                        </li>
+                                                    {% elif b.status|lower == 'picked up' or b.status|lower == 'on trip' %}
+                                                        <li>
+                                                            <form method="post" action="{% url 'driver-drop-off' b.id %}">
+                                                                {% csrf_token %}
+                                                                <button type="submit" class="dropdown-item animated-dropdown-item text-dark fw-bold">
+                                                                    Drop Off Passenger
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        <li>
+                                                            <a class="dropdown-item animated-dropdown-item text-dark" href="https://www.google.com/maps/dir/?api=1&destination={{ b.get_destination|urlencode }}" target="_blank" rel="noopener">
+                                                                Navigate to Drop-off
+                                                            </a>
+                                                        </li>
+                                                    {% elif b.status|lower == 'dropped off' or b.status|lower == 'awaiting payment' %}
+                                                        <li>
+                                                            <span class="dropdown-item text-muted small disabled">
+                                                                Awaiting Passenger Payment
+                                                            </span>
+                                                        </li>
+                                                    {% elif b.status|lower == 'completed' %}
+                                                        <li>
+                                                            <span class="dropdown-item text-muted small disabled">
+                                                                Trip Completed {% if b.payment_method %}({{ b.payment_method }}){% endif %}
+                                                            </span>
+                                                        </li>
+                                                    {% else %}
+                                                        <li>
+                                                            <span class="dropdown-item text-muted small disabled">
+                                                                Ride Inactive
+                                                            </span>
+                                                        </li>
+                                                    {% endif %}
 
-                                                <form method="post" action="{% url 'driver-dashboard' %}" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this ride request?');">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="booking_id" value="{{ b.id }}">
-                                                    <input type="hidden" name="action" value="reject">
-                                                    <input type="hidden" name="driver_response" value="reject">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-bold btn-driver-reject btn-reject">
-                                                        <i class="bi bi-x-lg me-1"></i> Reject
-                                                    </button>
-                                                </form>
+                                                    {% if b.user.mobile %}
+                                                        <li><hr class="dropdown-divider my-1 opacity-25"></li>
+                                                        <li>
+                                                            <a class="dropdown-item animated-dropdown-item text-dark" href="tel:+91{{ b.user.mobile }}">
+                                                                Call Passenger (+91 {{ b.user.mobile }})
+                                                            </a>
+                                                        </li>
+                                                    {% endif %}
+                                                </ul>
+                                            </div>
 
-                                            {% elif b.status|lower == 'confirmed' %}
-                                                <!-- Complete Trip Form -->
-                                                <form method="post" action="{% url 'driver-dashboard' %}" class="d-inline">
-                                                    {% csrf_token %}
-                                                    <input type="hidden" name="booking_id" value="{{ b.id }}">
-                                                    <input type="hidden" name="action" value="complete">
-                                                    <button type="submit" class="btn-driver-complete shadow-sm">
-                                                        <i class="bi bi-flag-fill"></i> Finish Trip
-                                                    </button>
-                                                </form>
-
-                                                <a href="https://www.google.com/maps/dir/?api=1&destination={{ b.taxi.destination|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-driver-action-sm">
-                                                    <i class="bi bi-geo-alt-fill text-danger"></i> Nav
-                                                </a>
-
-                                            {% elif b.status|lower == 'completed' %}
-                                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill fw-bold small">
-                                                    <i class="bi bi-check2-all"></i> Ride Delivered
-                                                </span>
-                                            {% else %}
-                                                <span class="text-muted small">Ride Inactive</span>
-                                            {% endif %}
-
-                                            <!-- Contact Passenger Phone -->
                                             {% if b.user.mobile %}
-                                            <a href="tel:+91{{ b.user.mobile }}" class="btn btn-outline-secondary btn-driver-action-sm" title="Call Passenger">
+                                            <a href="tel:+91{{ b.user.mobile }}" class="btn btn-outline-dark btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="Call Passenger">
                                                 <i class="bi bi-telephone"></i>
                                             </a>
                                             {% endif %}
                                         </div>
                                     </div>
 
+                                </div>
+                            </div>
+
+                            <!-- OTP Verification Modal for #BK-{{ b.id }} -->
+                            <div class="modal fade text-start" id="otpModal-{{ b.id }}" tabindex="-1" aria-labelledby="otpModalLabel-{{ b.id }}" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border shadow-sm rounded-4" style="background-color: #FFFFFF;">
+                                        <div class="modal-header border-bottom p-4">
+                                            <div>
+                                                <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.7rem;">Passenger Verification</span>
+                                                <h5 class="modal-title fw-extrabold text-dark mt-1" id="otpModalLabel-{{ b.id }}">Verify Ride PIN — #BK-{{ b.id }}</h5>
+                                            </div>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'driver-verify-ride-otp' b.id %}">
+                                            {% csrf_token %}
+                                            <div class="modal-body p-4 text-center">
+                                                <p class="text-muted small mb-3">Ask passenger <strong>{{ b.user.name }}</strong> for their 4-digit Ride PIN (OTP):</p>
+                                                <div class="d-flex justify-content-center mb-3">
+                                                    <input type="text" name="otp" maxlength="6" class="form-control form-control-lg text-center fw-bold rounded-3" placeholder="••••" style="width: 160px; font-family: monospace; letter-spacing: 6px; font-size: 1.5rem; color: #000000; border: 2px solid #D96B43;" required autofocus>
+                                                </div>
+                                                <div class="text-muted small" style="font-size: 0.75rem;">Entering correct PIN confirms pickup and updates ride status to On Trip.</div>
+                                            </div>
+                                            <div class="modal-footer border-top p-3 d-flex justify-content-between">
+                                                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-sm text-white fw-bold rounded-pill px-4" style="background-color: #D96B43;">Verify &amp; Start Trip</button>
+                                            </div>
+                                        </form>
+                                    </div>
                                 </div>
                             </div>
                             {% endfor %}
@@ -761,19 +878,24 @@
 
   // Roster Filter Chips
   function filterRoster(status, btnElement) {
-    document.querySelectorAll('.dashboard-card-header .btn').forEach(btn => {
-      btn.classList.remove('btn-dark');
-      if (!btn.classList.contains('btn-outline-warning') && !btn.classList.contains('btn-outline-primary') && !btn.classList.contains('btn-outline-success')) {
-        btn.classList.add('btn-outline-dark');
-      }
+    document.querySelectorAll('.filter-roster-btn').forEach(btn => {
+      btn.classList.remove('active');
     });
-    btnElement.classList.remove('btn-outline-dark');
-    btnElement.classList.add('btn-dark');
+    btnElement.classList.add('active');
 
     const cards = document.querySelectorAll('.roster-card');
     cards.forEach(card => {
-      const cardStatus = card.getAttribute('data-status');
-      if (status === 'all' || cardStatus === status) {
+      const cardStatus = (card.getAttribute('data-status') || '').toLowerCase();
+      if (status === 'all') {
+        card.style.display = 'block';
+        return;
+      } else if (status === 'approved' && (cardStatus === 'approved' || cardStatus === 'confirmed' || cardStatus === 'picked up' || cardStatus === 'on trip' || cardStatus === 'dropped off' || cardStatus === 'awaiting payment')) {
+        card.style.display = 'block';
+        return;
+      } else if (status === 'rejected' && (cardStatus === 'rejected' || cardStatus === 'cancelled')) {
+        card.style.display = 'block';
+        return;
+      } else if (cardStatus === status) {
         card.style.display = 'block';
       } else {
         card.style.display = 'none';
@@ -798,19 +920,20 @@
         scrollWheelZoom: false
       }).setView([defaultLat, defaultLng], 13);
 
-      // Primary: Esri WorldStreetMap (100% Free, Zero API Key Required, Never Blocked on localhost)
+      // Primary: Esri World Street Map (100% Free, Zero API Key Required, Fast Global CDN, Never 403 Blocked)
       const primaryTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
+        maxNativeZoom: 17,
         referrerPolicy: 'no-referrer',
-        attribution: '&copy; Esri &mdash; StreetMap'
+        attribution: '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> &mdash; OpenStreetMap contributors'
       }).addTo(map);
 
-      // Fallback: CartoDB Voyager tiles if needed
+      // Fallback: OSM DE Mirror
       primaryTiles.on('tileerror', function() {
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          subdomains: 'abcd',
+        L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
           maxZoom: 19,
-          referrerPolicy: 'no-referrer'
+          referrerPolicy: 'no-referrer',
+          attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
       });
 

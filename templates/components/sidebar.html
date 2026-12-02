@@ -11,37 +11,32 @@
         <nav class="sidebar-nav">
             {% if request.session.is_driver %}
                 <a href="{% url 'driver-dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-dashboard' or request.resolver_match.url_name == 'driver-dashboard-alt' %}active{% endif %}">
-                    <i class="bi bi-grid-1x2-fill sidebar-link-icon"></i>
                     <span>Duty Dashboard</span>
                 </a>
                 <a href="{% url 'driver-bookings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-bookings' or request.resolver_match.url_name == 'driver-bookings-alt' or request.resolver_match.url_name == 'driver-assigned-bookings' %}active{% endif %}">
-                    <i class="bi bi-journal-check sidebar-link-icon"></i>
                     <span>Assigned Bookings</span>
                 </a>
                 <a href="{% url 'driver-profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-profile' or request.resolver_match.url_name == 'driver-profile-alt' %}active{% endif %}">
-                    <i class="bi bi-person-vcard-fill sidebar-link-icon"></i>
                     <span>My Profile</span>
                 </a>
             {% else %}
                 <a href="{% url 'admin_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
-                    <i class="bi bi-grid-1x2-fill sidebar-link-icon"></i>
                     <span>Dashboard</span>
                 </a>
                 <a href="{% url 'admin_bookings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_bookings' %}active{% endif %}">
-                    <i class="bi bi-journal-text sidebar-link-icon"></i>
                     <span>Bookings</span>
                 </a>
                 <a href="{% url 'admin_drivers' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_drivers' %}active{% endif %}">
-                    <i class="bi bi-person-badge-fill sidebar-link-icon"></i>
                     <span>Drivers Fleet</span>
                 </a>
                 <a href="{% url 'admin_taxis' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_taxis' or request.resolver_match.url_name == 'admin_create_taxi' or request.resolver_match.url_name == 'admin_edit_taxi' %}active{% endif %}">
-                    <i class="bi bi-car-front-fill sidebar-link-icon"></i>
                     <span>Taxis Fleet</span>
                 </a>
                 <a href="{% url 'admin_users' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
-                    <i class="bi bi-people-fill sidebar-link-icon"></i>
                     <span>Customers</span>
+                </a>
+                <a href="{% url 'admin-payments' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin-payments' or request.resolver_match.url_name == 'payments' or request.resolver_match.url_name == 'user-payments' %}active{% endif %}">
+                    <span>Payment Ledger</span>
                 </a>
             {% endif %}
         </nav>
@@ -125,6 +120,10 @@
                 <a href="{% url 'admin_users' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
                     <i class="bi bi-people-fill sidebar-link-icon"></i>
                     <span>Customers</span>
+                </a>
+                <a href="{% url 'admin-payments' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin-payments' or request.resolver_match.url_name == 'payments' or request.resolver_match.url_name == 'user-payments' %}active{% endif %}">
+                    <i class="bi bi-credit-card-2-front-fill sidebar-link-icon"></i>
+                    <span>Payment Ledger</span>
                 </a>
             {% endif %}
         </nav>

@@ -4,14 +4,67 @@
 {% block title %}Driver Profile — {{ driver_obj.name }}{% endblock %}
 
 {% block content %}
+<style>
+    .dp-banner {
+        height: 140px;
+        border-radius: 1.5rem 1.5rem 0 0;
+        background: linear-gradient(135deg, var(--nest-copper, #b87333) 0%, #2b2b2b 100%);
+    }
+    .dp-avatar {
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        background: var(--nest-copper, #b87333);
+        color: #fff;
+        font-size: 2.4rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 5px solid #fff;
+        margin-top: -52px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, .15);
+    }
+    .dp-status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .dp-status-available { background: #198754; }
+    .dp-status-trip { background: #fd7e14; }
+    .dp-status-offline { background: #6c757d; }
+
+    .dp-row {
+        padding: 1rem 0;
+        border-bottom: 1px solid #eee;
+    }
+    .dp-row:last-child { border-bottom: 0; }
+    .dp-label {
+        font-size: .72rem;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: #8a8a8a;
+        margin-bottom: 2px;
+    }
+    .dp-value {
+        font-weight: 700;
+        color: #212529;
+        word-break: break-word;
+    }
+</style>
+
 <div class="admin-layout-wrapper">
     {% include 'components/sidebar.html' %}
 
     <main class="admin-main-content">
+        <!-- Header -->
         <header class="dashboard-header-bar mb-4">
             <div class="container-fluid d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn-outline-dark btn-sm rounded-pill fw-bold d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebarOffcanvas" aria-controls="adminSidebarOffcanvas">
+                    <button class="btn btn-outline-dark btn-sm rounded-pill fw-bold d-lg-none" type="button"
+                            data-bs-toggle="offcanvas" data-bs-target="#adminSidebarOffcanvas"
+                            aria-controls="adminSidebarOffcanvas">
                         <i class="bi bi-list fs-5"></i>
                     </button>
                     <div>
@@ -19,95 +72,123 @@
                         <h1 class="dashboard-brand-title m-0">My Profile.</h1>
                     </div>
                 </div>
-
-                <div>
-                    <a href="{% url 'driver-dashboard' %}" class="btn-nest-outline py-2 px-3 fs-7">
-                        &larr; Back to Dashboard
-                    </a>
-                </div>
+                <a href="{% url 'driver-dashboard' %}" class="btn-nest-outline py-2 px-3 fs-7">
+                    &larr; Back to Dashboard
+                </a>
             </div>
         </header>
 
         <div class="container-fluid px-3 px-lg-4 pb-5">
             <div class="row justify-content-center">
-                <div class="col-12 col-lg-10">
-                    <div class="nest-card p-4 p-md-5 mb-4">
-                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 border-bottom pb-4 mb-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 68px; height: 68px; font-size: 1.6rem;">
-                                    {{ driver_obj.name|slice:":1" }}
-                                </div>
-                                <div>
-                                    <span class="nest-eyebrow mb-0">Verified Driver Partner</span>
-                                    <h2 class="fs-3 fw-extrabold text-dark m-0">{{ driver_obj.name }}</h2>
-                                    <p class="text-muted small mb-0">{{ driver_obj.email }} &bull; License: <strong>{{ driver_obj.license_number }}</strong></p>
-                                </div>
-                            </div>
-                            <div>
-                                {% if driver_obj.status == 'AVAILABLE' %}
-                                    <span class="nest-badge nest-badge-completed fs-6 py-2 px-3">Available Duty</span>
-                                {% elif driver_obj.status == 'ON_TRIP' %}
-                                    <span class="nest-badge nest-badge-pending fs-6 py-2 px-3">On Active Trip</span>
-                                {% else %}
-                                    <span class="nest-badge nest-badge-offline fs-6 py-2 px-3">Offline</span>
-                                {% endif %}
-                            </div>
-                        </div>
+                <div class="col-12 col-xl-10">
 
-                        <!-- Fact Sheet Grid -->
-                        <div class="row g-3 mb-4">
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">Full Name</div>
-                                    <div class="fw-bold text-dark fs-6">{{ driver_obj.name }}</div>
+                    <!-- Banner + identity -->
+                    <div class="nest-card p-0 mb-4 overflow-hidden">
+                        <div class="dp-banner"></div>
+                        <div class="px-4 px-md-5 pb-4">
+                            <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
+                                <div class="d-flex flex-column flex-md-row align-items-md-end gap-3">
+                                    <div class="dp-avatar">{{ driver_obj.name|slice:":1"|upper }}</div>
+                                    <div class="pb-md-1">
+                                        <span class="nest-eyebrow mb-0">Verified Driver Partner</span>
+                                        <h2 class="fs-3 fw-bold text-dark m-0">{{ driver_obj.name }}</h2>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap align-items-center gap-2 pb-md-2">
+                                    {% if driver_obj.status == 'AVAILABLE' %}
+                                        <span class="nest-badge nest-badge-completed py-2 px-3">
+                                            <span class="dp-status-dot dp-status-available me-2"></span>Available for Duty
+                                        </span>
+                                    {% elif driver_obj.status == 'ON_TRIP' %}
+                                        <span class="nest-badge nest-badge-pending py-2 px-3">
+                                            <span class="dp-status-dot dp-status-trip me-2"></span>On Active Trip
+                                        </span>
+                                    {% else %}
+                                        <span class="nest-badge nest-badge-offline py-2 px-3">
+                                            <span class="dp-status-dot dp-status-offline me-2"></span>Offline
+                                        </span>
+                                    {% endif %}
+
+                                   
                                 </div>
                             </div>
-
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">License Number</div>
-                                    <div class="fw-bold text-dark fs-6">{{ driver_obj.license_number }}</div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">Phone Contact</div>
-                                    <div class="fw-bold text-dark fs-6">+91 {{ driver_obj.mobile }}</div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">Registered Email</div>
-                                    <div class="fw-bold text-dark fs-6">{{ driver_obj.email }}</div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">Assigned Vehicle</div>
-                                    <div class="fw-bold text-dark fs-6">{{ driver_obj.vehicle_name|default:"Toyota Camry Hybrid" }}</div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="p-3 rounded-4 bg-light border">
-                                    <div class="nest-eyebrow mb-1">Member Since</div>
-                                    <div class="fw-bold text-dark fs-6">{{ driver_obj.created_at|date:"M d, Y"|default:"Active Partner" }}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex flex-wrap gap-3 border-top pt-4">
-                            <a href="{% url 'driver-dashboard' %}" class="btn-nest-outline py-2 px-4">
-                                &larr; Back to Dashboard
-                            </a>
-                            <a href="{% url 'driver-logout' %}" class="btn btn-outline-danger rounded-pill py-2 px-4 ms-auto fw-bold">
-                                <i class="bi bi-box-arrow-right me-1"></i> Sign Out
-                            </a>
                         </div>
                     </div>
+
+                    <div class="row g-4">
+                        <!-- Left: quick contact + vehicle -->
+                        <div class="col-12 col-lg-4">
+                            <div class="nest-card p-4 mb-4">
+                                <span class="nest-eyebrow">Quick Contact</span>
+                                <div class="d-grid gap-2 mt-3">
+                                    <a href="tel:+91{{ driver_obj.mobile }}" class="btn btn-dark rounded-pill fw-bold py-2">
+                                        Call +91 {{ driver_obj.mobile }}
+                                    </a>
+                                    <a href="mailto:{{ driver_obj.email }}" class="btn btn-outline-dark rounded-pill fw-bold py-2">
+                                        Send Email
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="nest-card p-4">
+                                <span class="nest-eyebrow">Assigned Vehicle</span>
+                                <div class="dp-value fs-5 mt-2">
+                                    {{ driver_obj.vehicle_name|default:"Toyota Camry Hybrid" }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: details list -->
+                        <div class="col-12 col-lg-8">
+                            <div class="nest-card p-4 p-md-5">
+                                <span class="nest-eyebrow">Profile Details</span>
+
+                                <div class="mt-2">
+                                    <div class="dp-row">
+                                        <div class="dp-label">Full Name</div>
+                                        <div class="dp-value">{{ driver_obj.name }}</div>
+                                    </div>
+
+                                    <div class="dp-row">
+                                        <div class="dp-label">License Number</div>
+                                        <div class="dp-value">{{ driver_obj.license_number }}</div>
+                                    </div>
+
+                                    <div class="dp-row">
+                                        <div class="dp-label">Phone Contact</div>
+                                        <div class="dp-value">+91 {{ driver_obj.mobile }}</div>
+                                    </div>
+
+                                    <div class="dp-row">
+                                        <div class="dp-label">Registered Email</div>
+                                        <div class="dp-value">{{ driver_obj.email }}</div>
+                                    </div>
+
+                                    <div class="dp-row">
+                                        <div class="dp-label">Member Since</div>
+                                        <div class="dp-value">
+                                            {{ driver_obj.created_at|date:"M d, Y"|default:"Active Partner" }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-3 border-top pt-4 mt-3">
+                                    <a href="{% url 'driver-dashboard' %}" class="btn-nest-outline py-2 px-4">
+                                        &larr; Back to Dashboard
+                                    </a>
+                                    <a href="" class="btn btn-dark rounded-pill py-2 px-4 fw-bold">
+                                        Update Profile
+                                    </a>
+                                    <a href="{% url 'driver-logout' %}"
+                                       class="btn btn-outline-danger rounded-pill py-2 px-4 ms-auto fw-bold">
+                                        Sign Out
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </div>

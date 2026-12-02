@@ -4,6 +4,7 @@ import random
 from admin_users.models import Driver, Booking
 from django.db.models import Q
 from django.contrib import messages
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 def admin_register(request):
     if request.method == 'POST':
@@ -31,212 +32,218 @@ def admin_register(request):
 
         if password != confirm_password:
             return render(request, 'admin_pages/register.html', {
-                'error_message': 'Passwords do not match. Please try again.',
+                'error_message': 'Passwords do not match.',
                 'form_data': form_data
             })
 
-        if len(password) < 6:
+        if AdminUser.objects.filter(username=username).exists():
             return render(request, 'admin_pages/register.html', {
-                'error_message': 'Password must be at least 6 characters long.',
+                'error_message': 'Username already exists. Please choose a different username.',
                 'form_data': form_data
             })
 
-        if AdminUser.objects.filter(username__iexact=username).exists():
+        if AdminUser.objects.filter(email=email).exists():
             return render(request, 'admin_pages/register.html', {
-                'error_message': f'Username "{username}" is already registered.',
+                'error_message': 'Email already registered. Please sign in or use another email.',
                 'form_data': form_data
             })
 
-        if AdminUser.objects.filter(email__iexact=email).exists():
-            return render(request, 'admin_pages/register.html', {
-                'error_message': f'Email address "{email}" is already in use.',
-                'form_data': form_data
-            })
-
-        new_admin = AdminUser(
+        admin_user = AdminUser.objects.create(
             full_name=full_name,
             username=username,
             email=email,
             phone=phone,
             role=role,
+            is_active=True
         )
-        new_admin.set_password(password)
-        new_admin.save()
+        admin_user.set_password(password)
+        admin_user.save()
 
-        return render(request, 'admin_pages/login.html', {
-            'success_message': f'Admin account for "{full_name}" registered successfully! Please sign in below.',
-            'username': username
-        })
+        messages.success(request, 'Account created successfully! Please sign in.')
+        return redirect('admin_login')
 
     return render(request, 'admin_pages/register.html')
 
 
 def admin_login(request):
+    if request.session.get('admin_user_id'):
+        return redirect('admin_dashboard')
+
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
 
         if not username or not password:
             return render(request, 'admin_pages/login.html', {
-                'error_message': 'Please enter both username and password.',
-                'username': username
+                'error_message': 'Please enter both username and password.'
             })
 
-        admin_user = AdminUser.objects.filter(username__iexact=username, is_active=True).first()
+        try:
+            admin_user = AdminUser.objects.get(username=username)
+        except AdminUser.DoesNotExist:
+            return render(request, 'admin_pages/login.html', {
+                'error_message': 'Invalid username or password.'
+            })
 
-        if admin_user and admin_user.check_password(password):
+        if not admin_user.is_active:
+            return render(request, 'admin_pages/login.html', {
+                'error_message': 'Your account has been deactivated. Contact the system administrator.'
+            })
+
+        if admin_user.check_password(password):
             request.session['admin_user_id'] = admin_user.id
-            request.session['admin_username'] = admin_user.username
             request.session['admin_full_name'] = admin_user.full_name
             request.session['admin_role'] = admin_user.role
-
-            messages.success(request,"login successfully..")
+            request.session['is_admin'] = True
+            messages.success(request, f'Welcome back, {admin_user.full_name}!')
             return redirect('admin_dashboard')
         else:
             return render(request, 'admin_pages/login.html', {
-                'error_message': 'Invalid administrator credentials or inactive account.',
-                'username': username
+                'error_message': 'Invalid username or password.'
             })
 
     return render(request, 'admin_pages/login.html')
 
 
-def admin_dashboard(request):
-    drivers = Driver.objects.all()
-    total_driver = drivers.count()
-    total_users = AdminUser.objects.count()
-    context = {
-        "drivers":drivers,
-        "total_users":total_users,
-        "total_drivers":total_driver
-    }
-    return render(request,'admin_pages/dashboard.html',context)
-
-
 def admin_logout(request):
     request.session.flush()
-    return render(request, 'admin_pages/login.html', {
-        'success_message': 'You have been logged out successfully.'
-    })
-    
+    messages.info(request, 'You have been logged out successfully.')
+    return redirect('admin_login')
 
-def generate_otp():
-    """Generate a 6-digit numeric OTP using the random library."""
-    return f"{random.randint(0, 999999):06d}"
 
 def admin_forgot_password(request):
     if request.method == 'POST':
-            email = request.POST.get('email', '').strip().lower()
-    
-            if not email:
-                return render(request, 'admin_pages/forgot_password.html', {
-                    'error_message': 'Please enter a valid email address.',
-                    'email': email
-                })
-    
-            admin_user = AdminUser.objects.filter(email__iexact=email, is_active=True).first()
-    
-            if admin_user:
-                otp_code = generate_otp()
-                request.session['reset_otp'] = otp_code
-                request.session['reset_email'] = email
-                print("Generated OTP:", otp_code)
-                return render(request, 'admin_pages/verify_otp.html', {
-                    'success_message': f'Password reset instructions have been sent to "{email}". Please check your inbox.',
-                    'email': email
-                })
-            else:
-                return render(request, 'admin_pages/forgot_password.html', {
-                    'error_message': f'No registered admin account found with email address "{email}".',
-                    'email': email
-                })
-    
+        email = request.POST.get('email', '').strip().lower()
+
+        if not email:
+            return render(request, 'admin_pages/forgot_password.html', {
+                'error_message': 'Please enter your registered email address.'
+            })
+
+        try:
+            admin_user = AdminUser.objects.get(email=email)
+        except AdminUser.DoesNotExist:
+            return render(request, 'admin_pages/forgot_password.html', {
+                'error_message': 'No admin account found with that email address.'
+            })
+
+        otp = str(random.randint(100000, 999999))
+        request.session['reset_otp'] = otp
+        request.session['reset_email'] = email
+        request.session['otp_attempts'] = 0
+
+        print(f"\n==========================================")
+        print(f" [MOCK EMAIL] Password Reset OTP for {email}")
+        print(f" Your One-Time Password is: {otp}")
+        print(f"==========================================\n")
+
+        messages.info(request, f'OTP has been sent to {email}. (Development OTP: {otp})')
+        return redirect('admin_verify_otp')
+
     return render(request, 'admin_pages/forgot_password.html')
 
 
 def admin_verify_otp(request):
     reset_email = request.session.get('reset_email')
-    expected_otp = request.session.get('reset_otp')
+    if not reset_email:
+        messages.error(request, 'Password reset session expired. Please start over.')
+        return redirect('admin_forgot_password')
+
+    stored_otp = request.session.get('reset_otp')
 
     if request.method == 'POST':
-        otp_entered = request.POST.get('otp', '').strip()
+        entered_otp = request.POST.get('otp', '').strip()
 
-        if not reset_email or not expected_otp:
-            return render(request, 'admin_pages/forgot_password.html', {
-                'error_message': 'Session expired. Please request a new password reset OTP.'
-            })
-
-        if otp_entered != expected_otp:
+        if not entered_otp:
             return render(request, 'admin_pages/verify_otp.html', {
-                'error_message': 'Invalid 6-digit OTP code.',
+                'error_message': 'Please enter the 6-digit OTP sent to your email.',
                 'email': reset_email
             })
 
-       
-        request.session['otp_verified'] = True
+        attempts = request.session.get('otp_attempts', 0) + 1
+        request.session['otp_attempts'] = attempts
 
-        return render(request, 'admin_pages/reset_password.html', {
-            'success_message': 'OTP Verified successfully! Please enter your new password below.',
-            'email': reset_email
-        })
+        if attempts > 5:
+            request.session.flush()
+            messages.error(request, 'Too many failed attempts. Please request a new OTP.')
+            return redirect('admin_forgot_password')
 
-    return render(request, 'admin_pages/verify_otp.html', {
-        'email': reset_email
-    })
+        if entered_otp == stored_otp:
+            request.session['otp_verified'] = True
+            messages.success(request, 'OTP verified successfully! Set your new password.')
+            return redirect('admin_reset_password')
+        else:
+            remaining = 5 - attempts
+            return render(request, 'admin_pages/verify_otp.html', {
+                'error_message': f'Invalid OTP. Please check and try again. ({remaining} attempts remaining)',
+                'email': reset_email
+            })
+
+    return render(request, 'admin_pages/verify_otp.html', {'email': reset_email})
 
 
 def admin_reset_password(request):
-    reset_email = request.session.get('reset_email')
-    otp_verified = request.session.get('otp_verified')
+    if not request.session.get('otp_verified') or not request.session.get('reset_email'):
+        messages.error(request, 'Unauthorized access. Please verify your OTP first.')
+        return redirect('admin_forgot_password')
 
-    if not reset_email or not otp_verified:
-        return render(request, 'admin_pages/forgot_password.html', {
-            'error_message': 'Unauthorized reset request or session expired. Please request an OTP first.'
-        })
+    reset_email = request.session.get('reset_email')
 
     if request.method == 'POST':
         new_password = request.POST.get('new_password', '')
         confirm_password = request.POST.get('confirm_password', '')
 
-        if new_password != confirm_password:
+        if not new_password or not confirm_password:
             return render(request, 'admin_pages/reset_password.html', {
-                'error_message': 'New passwords do not match. Please try again.',
-                'email': reset_email
+                'error_message': 'Both password fields are required.'
             })
 
         if len(new_password) < 6:
             return render(request, 'admin_pages/reset_password.html', {
-                'error_message': 'Password must be at least 6 characters long.',
-                'email': reset_email
+                'error_message': 'Password must be at least 6 characters long.'
             })
 
-        admin_user = AdminUser.objects.filter(email__iexact=reset_email, is_active=True).first()
+        if new_password != confirm_password:
+            return render(request, 'admin_pages/reset_password.html', {
+                'error_message': 'Passwords do not match. Please try again.'
+            })
 
-        if admin_user:
+        try:
+            admin_user = AdminUser.objects.get(email=reset_email)
             admin_user.set_password(new_password)
             admin_user.save()
 
-            # Clear reset session tokens
-            request.session.pop('reset_email', None)
-            request.session.pop('reset_otp', None)
-            request.session.pop('otp_verified', None)
+            request.session.flush()
+            messages.success(request, 'Password reset successful! You can now log in with your new password.')
+            return redirect('admin_login')
+        except AdminUser.DoesNotExist:
+            messages.error(request, 'User account not found. Please try again.')
+            return redirect('admin_forgot_password')
 
-            return render(request, 'admin_pages/login.html', {
-                'success_message': f'Password for "{admin_user.full_name}" reset successfully! Please sign in with your new password.',
-                'username': admin_user.username
-            })
-        else:
-            return render(request, 'admin_pages/forgot_password.html', {
-                'error_message': 'Admin account not found. Please try again.'
-            })
+    return render(request, 'admin_pages/reset_password.html')
 
-    return render(request, 'admin_pages/reset_password.html', {
-        'email': reset_email
+
+def admin_dashboard(request):
+    if not request.session.get('admin_user_id'):
+        messages.warning(request, 'Please sign in to access the admin dashboard.')
+        return redirect('admin_login')
+
+    try:
+        admin_user = AdminUser.objects.get(id=request.session['admin_user_id'])
+    except AdminUser.DoesNotExist:
+        request.session.flush()
+        return redirect('admin_login')
+
+    recent_drivers = Driver.objects.all().order_by('-created_at')[:5]
+
+    return render(request, 'admin_pages/dashboard.html', {
+        'admin_user': admin_user,
+        'recent_drivers': recent_drivers,
     })
 
 
 def admin_bookings(request, status_filter=None):
-    """Task 58 & Task 62: Show relevant taxi and driver details, filter by status (Pending, etc.)."""
+    """Task 58, 62, 64: Show bookings log with pagination, filters, search, and action dropdowns."""
     all_bookings = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at')
     
     # Filter by status if provided in URL or GET params
@@ -247,6 +254,10 @@ def admin_bookings(request, status_filter=None):
             bookings = bookings.filter(Q(status__iexact='Approved') | Q(status__iexact='Confirmed'))
         elif status in ['rejected', 'cancelled']:
             bookings = bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled'))
+        elif status in ['picked up', 'on trip']:
+            bookings = bookings.filter(Q(status__iexact='Picked Up') | Q(status__iexact='On Trip'))
+        elif status in ['dropped off', 'awaiting payment']:
+            bookings = bookings.filter(Q(status__iexact='Dropped Off') | Q(status__iexact='Awaiting Payment'))
         else:
             bookings = bookings.filter(status__iexact=status)
 
@@ -254,10 +265,13 @@ def admin_bookings(request, status_filter=None):
     if q:
         bookings = bookings.filter(
             Q(user__name__icontains=q) |
+            Q(user__mobile__icontains=q) |
             Q(taxi__number__icontains=q) |
             Q(taxi__driver__name__icontains=q) |
             Q(taxi__source__icontains=q) |
             Q(taxi__destination__icontains=q) |
+            Q(pickup_location__icontains=q) |
+            Q(drop_location__icontains=q) |
             Q(status__icontains=q)
         )
 
@@ -267,9 +281,23 @@ def admin_bookings(request, status_filter=None):
     completed_count = all_bookings.filter(status__iexact='Completed').count()
     cancelled_count = rejected_count
 
+    total_matches = bookings.count()
+
+    # Pagination: 8 bookings per page
+    paginator = Paginator(bookings, 8)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
     return render(request, 'admin_pages/bookings.html', {
-        'bookings': bookings,
-        'total_bookings': bookings.count(),
+        'bookings': page_obj,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'total_bookings': total_matches,
         'total_all': all_bookings.count(),
         'pending_count': pending_count,
         'approved_count': approved_count,

@@ -10,6 +10,7 @@
 <style>
   /* ==========================================================================
      CABZY LUXURY BOOKING CONFIRMATION & DIGITAL TICKET STYLING
+     Theme: Pure White (#FFFFFF), Crisp Black Typography (#000000), Brand Copper (#D96B43)
      ========================================================================== */
 
   /* Confetti Canvas Overlay */
@@ -27,17 +28,17 @@
   .ticket-wrapper {
     background: #FFFFFF;
     border-radius: 28px;
-    box-shadow: 0 25px 60px rgba(0, 58, 64, 0.12), 0 4px 16px rgba(0, 58, 64, 0.04);
-    border: 1px solid rgba(0, 58, 64, 0.08);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.1);
     position: relative;
     overflow: hidden;
   }
 
   /* Header Banner */
   .ticket-header {
-    background: linear-gradient(135deg, #003A40 0%, #002226 100%);
+    background: #000000;
     color: #FFFFFF;
-    padding: 2.5rem 2.2rem;
+    padding: 2.2rem 2.2rem;
     position: relative;
     overflow: hidden;
   }
@@ -49,15 +50,15 @@
     width: 260px;
     height: 260px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(217, 107, 67, 0.25) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(217, 107, 67, 0.35) 0%, transparent 70%);
     pointer-events: none;
   }
 
-  /* Verified Reservation Pill (Fixed: explicit dark-glass background with crisp white text) */
+  /* Verified Reservation Pill */
   .pill-verified-res {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.15) !important;
     color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
     font-size: 0.74rem;
     letter-spacing: 0.06em;
     font-weight: 700;
@@ -65,36 +66,36 @@
 
   /* Pulsing Celebratory Badge */
   .celebrate-icon-box {
-    width: 76px;
-    height: 76px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: #FFFFFF;
     color: #16a34a;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 2.8rem;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    font-size: 2.6rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
     position: relative;
   }
   .celebrate-icon-box::after {
     content: '';
     position: absolute;
-    width: 96px;
-    height: 96px;
+    width: 88px;
+    height: 88px;
     border-radius: 50%;
     border: 2px solid rgba(22, 163, 74, 0.45);
     animation: celebrate-pulse 2s infinite ease-out;
   }
   @keyframes celebrate-pulse {
     0% { transform: scale(0.85); opacity: 1; }
-    100% { transform: scale(1.4); opacity: 0; }
+    100% { transform: scale(1.35); opacity: 0; }
   }
 
   /* Ticket Perforation Notches */
   .ticket-divider-row {
     position: relative;
-    height: 32px;
+    height: 28px;
     background: #FFFFFF;
     display: flex;
     align-items: center;
@@ -102,29 +103,29 @@
     margin: 0;
   }
   .ticket-notch-left, .ticket-notch-right {
-    width: 26px;
-    height: 32px;
-    background: var(--nest-bg, #F7F8F5);
+    width: 24px;
+    height: 28px;
+    background: #F8F9FA;
     position: absolute;
     top: 0;
     z-index: 5;
   }
   .ticket-notch-left {
     left: 0;
-    border-top-right-radius: 20px;
-    border-bottom-right-radius: 20px;
-    border-right: 1px solid rgba(0, 58, 64, 0.08);
+    border-top-right-radius: 16px;
+    border-bottom-right-radius: 16px;
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
   }
   .ticket-notch-right {
     right: 0;
-    border-top-left-radius: 20px;
-    border-bottom-left-radius: 20px;
-    border-left: 1px solid rgba(0, 58, 64, 0.08);
+    border-top-left-radius: 16px;
+    border-bottom-left-radius: 16px;
+    border-left: 1px solid rgba(0, 0, 0, 0.1);
   }
   .ticket-perforation {
     width: 100%;
     margin: 0 34px;
-    border-bottom: 2px dashed #d1dcdb;
+    border-bottom: 2px dashed #cbd5e1;
   }
 
   /* Stepper Bar */
@@ -148,16 +149,17 @@
     position: absolute;
     top: 18px;
     left: 40px;
-    width: 33%;
+    width: 25%;
     height: 3px;
-    background: linear-gradient(90deg, #16a34a, #eab308);
+    background: linear-gradient(90deg, #16a34a, #D96B43);
     z-index: 2;
+    transition: width 0.4s ease;
   }
   .step-node {
     position: relative;
     z-index: 3;
     text-align: center;
-    width: 80px;
+    width: 90px;
   }
   .step-circle {
     width: 36px;
@@ -173,6 +175,7 @@
     border: 3px solid #cbd5e1;
     color: #64748b;
     box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    transition: all 0.3s ease;
   }
   .step-node.completed .step-circle {
     background: #16a34a;
@@ -180,10 +183,10 @@
     color: #FFFFFF;
   }
   .step-node.active .step-circle {
-    background: #fef08a;
-    border-color: #ca8a04;
-    color: #854d0e;
-    box-shadow: 0 0 0 5px rgba(234, 179, 8, 0.25);
+    background: #D96B43;
+    border-color: #D96B43;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 5px rgba(217, 107, 67, 0.25);
   }
   .step-label {
     font-size: 0.72rem;
@@ -193,21 +196,21 @@
     display: block;
   }
   .step-node.active .step-label {
-    color: #003A40;
+    color: #000000;
     font-weight: 800;
   }
 
   /* Embossed Indian Taxi Plate */
   .license-plate-badge {
-    background: linear-gradient(180deg, #FFFFFF 0%, #F1F3F5 100%);
-    border: 2px solid #2B3A42;
+    background: #FFFFFF;
+    border: 2px solid #000000;
     border-radius: 8px;
     padding: 4px 10px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-family: 'Plus Jakarta Sans', monospace, sans-serif;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08);
   }
   .plate-country-tag {
     background: #003399;
@@ -223,13 +226,13 @@
     font-size: 1.05rem;
     font-weight: 900;
     letter-spacing: 0.12em;
-    color: #111827;
+    color: #000000;
   }
 
   /* Ride Verification PIN Card */
   .ride-otp-card {
-    background: linear-gradient(135deg, #F8FAFA 0%, #EEF4F4 100%);
-    border: 1px solid rgba(0, 58, 64, 0.12);
+    background: #FFFFFF;
+    border: 2px solid #D96B43;
     border-radius: 18px;
     padding: 1.25rem 1.5rem;
     display: flex;
@@ -237,6 +240,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
+    box-shadow: 0 4px 14px rgba(217, 107, 67, 0.08);
   }
   .otp-digits-row {
     display: flex;
@@ -246,15 +250,15 @@
     width: 44px;
     height: 48px;
     background: #FFFFFF;
-    border: 2px solid #003A40;
+    border: 2px solid #D96B43;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.45rem;
     font-weight: 800;
-    color: #003A40;
-    box-shadow: 0 4px 10px rgba(0, 58, 64, 0.08);
+    color: #D96B43;
+    box-shadow: 0 3px 8px rgba(217, 107, 67, 0.12);
     font-family: 'Plus Jakarta Sans', monospace;
   }
 
@@ -296,11 +300,11 @@
 
   /* Interactive Mini-Map Preview */
   .confirmation-map-container {
-    height: 220px;
+    height: 240px;
     width: 100%;
     border-radius: 16px;
     overflow: hidden;
-    border: 1px solid rgba(0, 58, 64, 0.12);
+    border: 1px solid rgba(0, 0, 0, 0.12);
     position: relative;
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
   }
@@ -313,8 +317,7 @@
     top: 10px;
     left: 10px;
     z-index: 1000;
-    background: rgba(0, 40, 44, 0.92);
-    backdrop-filter: blur(8px);
+    background: #000000;
     color: #FFFFFF;
     padding: 5px 12px;
     border-radius: 999px;
@@ -323,7 +326,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
   }
 
   /* Digital Quality Assurance Stamp */
@@ -355,7 +358,7 @@
     margin: 2px 0;
   }
 
-  /* Confirmation Footer Actions - Fixed horizontal alignment & nowrap */
+  /* Action Buttons */
   .confirmation-action-btn {
     display: inline-flex !important;
     align-items: center !important;
@@ -375,19 +378,47 @@
     transform: translateY(-2px);
   }
 
+  /* Simulator Strip */
+  .simulator-strip {
+    background: #FFF9F6;
+    border: 1.5px solid rgba(217, 107, 67, 0.25);
+    border-radius: 14px;
+    padding: 0.85rem 1.25rem;
+  }
+
+  /* Live Pulse Toast */
+  .live-status-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1050;
+    background: #000000;
+    color: #FFFFFF;
+    border: 1.5px solid #D96B43;
+    border-radius: 16px;
+    padding: 12px 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    display: none;
+    align-items: center;
+    gap: 12px;
+    animation: slideInUp 0.3s ease;
+  }
+  @keyframes slideInUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
   /* ==========================================================================
-     TEXT-BASED TABLE RECEIPT STYLING (PRINT ONLY - NO DESIGN, ZERO GRAPHICS)
+     TEXT-BASED TABLE RECEIPT STYLING (PRINT ONLY)
      ========================================================================== */
   #printableTextReceipt {
     display: none;
   }
 
   @media print {
-    /* Hide all web components, confetti, headers, footers, maps and interactive buttons */
-    nav, footer, .no-print, #confettiCanvas, .ticket-wrapper, #webConfirmationView {
+    nav, footer, .no-print, #confettiCanvas, .ticket-wrapper, #webConfirmationView, .live-status-toast {
       display: none !important;
     }
-
     body {
       background: #FFFFFF !important;
       color: #000000 !important;
@@ -397,15 +428,12 @@
       font-size: 10pt !important;
       line-height: 1.35 !important;
     }
-
-    /* Display ONLY the pure text-based table receipt */
     #printableTextReceipt {
       display: block !important;
       width: 100% !important;
       background: #FFFFFF !important;
       color: #000000 !important;
     }
-
     .raw-receipt-table {
       width: 100% !important;
       border-collapse: collapse !important;
@@ -413,7 +441,6 @@
       margin-bottom: 12px !important;
       font-size: 9.5pt !important;
     }
-
     .raw-receipt-table th,
     .raw-receipt-table td {
       border: 1px solid #000000 !important;
@@ -422,7 +449,6 @@
       color: #000000 !important;
       background: transparent !important;
     }
-
     .raw-receipt-table th {
       font-weight: bold !important;
       background: #f2f2f2 !important;
@@ -439,9 +465,17 @@
 <!-- Confetti Celebration Canvas -->
 <canvas id="confettiCanvas"></canvas>
 
+<!-- Live Notification Toast -->
+<div id="liveStatusToast" class="live-status-toast">
+  <i class="bi bi-bell-fill fs-5" style="color: #D96B43;"></i>
+  <div>
+    <strong id="toastTitle" class="d-block small" style="color: #D96B43;">Status Update</strong>
+    <span id="toastMessage" class="small text-white-50">Checking ride telemetry...</span>
+  </div>
+</div>
+
 <!-- ==========================================================================
-     1. PURE TEXT-BASED TABLE RECEIPT (PRINT-ONLY & MODAL PREVIEW)
-     Strictly text-based design and table formatting with NO fancy design
+     1. PURE TEXT-BASED TABLE RECEIPT (PRINT-ONLY)
      ========================================================================== -->
 <div id="printableTextReceipt">
   <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px;">
@@ -456,13 +490,13 @@
         <td style="width: 25%; font-weight: bold;">Booking Reference</td>
         <td style="width: 25%; font-family: monospace; font-weight: bold;">#BK-{{ booking.id }}</td>
         <td style="width: 25%; font-weight: bold;">Booking Status</td>
-        <td style="width: 25%; font-weight: bold;">{{ booking.status|upper }}</td>
+        <td style="width: 25%; font-weight: bold;" id="printReceiptStatus">{{ booking.status|upper }}</td>
       </tr>
       <tr>
         <td style="font-weight: bold;">Receipt Issue Date</td>
         <td>{{ booking.created_at|date:"d M Y, h:i A" }}</td>
         <td style="font-weight: bold;">Payment Mode</td>
-        <td>Cash / UPI to Driver upon Arrival</td>
+        <td id="printReceiptPaymentMethod">{{ booking.payment_method|default:"Pending" }}</td>
       </tr>
       <tr>
         <td style="font-weight: bold;">Ride Verification PIN</td>
@@ -493,16 +527,16 @@
         <td>+91 {{ booking.user.mobile }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Contact Email</td>
-        <td>{{ booking.user.email }}</td>
+        <td style="font-weight: bold;">Pickup Origin</td>
+        <td>{{ booking.get_pickup }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Pickup Origin (Source)</td>
-        <td>{{ taxi_obj.source }}</td>
+        <td style="font-weight: bold;">Drop-off Hub</td>
+        <td>{{ booking.get_destination }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Drop-off Hub (Destination)</td>
-        <td>{{ taxi_obj.destination }}</td>
+        <td style="font-weight: bold;">Estimated Distance</td>
+        <td>{{ booking.distance_km|default:'7.5' }} km</td>
       </tr>
       <tr>
         <td style="font-weight: bold;">Scheduled Pickup Time</td>
@@ -518,115 +552,77 @@
     <thead>
       <tr>
         <th style="width: 32%;">Item</th>
-        <th>Particulars</th>
+        <th>Specification</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td style="font-weight: bold;">Assigned Taxi Number</td>
+        <td style="font-weight: bold;">Assigned Vehicle Number</td>
         <td style="font-family: monospace; font-weight: bold;">{{ taxi_obj.number }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Vehicle Category</td>
-        <td>{{ taxi_obj.get_type_display|default:taxi_obj.type }}</td>
-      </tr>
-      <tr>
-        <td style="font-weight: bold;">Vehicle Model</td>
-        <td>{{ driver_obj.vehicle_name|default:"Toyota Camry Hybrid" }}</td>
+        <td style="font-weight: bold;">Vehicle Model &amp; Type</td>
+        <td>{{ driver_obj.vehicle_name|default:"Toyota Camry Hybrid" }} ({{ taxi_obj.get_type_display|default:taxi_obj.type }})</td>
       </tr>
       <tr>
         <td style="font-weight: bold;">Driver Partner Name</td>
         <td>{{ driver_obj.name }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Driver Mobile Number</td>
+        <td style="font-weight: bold;">Driver Contact Mobile</td>
         <td>+91 {{ driver_obj.mobile }}</td>
       </tr>
       <tr>
-        <td style="font-weight: bold;">Driver Commercial License</td>
+        <td style="font-weight: bold;">Commercial Driver License</td>
         <td>{{ driver_obj.license_number }}</td>
       </tr>
     </tbody>
   </table>
 
   <div style="font-size: 10pt; font-weight: bold; text-transform: uppercase; margin-top: 10px; border-bottom: 1px solid #000; padding-bottom: 2px;">
-    3. Fare &amp; Billing Breakdown
+    3. Fare &amp; Payment Ledger
   </div>
   <table class="raw-receipt-table">
     <thead>
       <tr>
-        <th style="width: 8%;">S.No</th>
-        <th style="width: 52%;">Billing Description</th>
-        <th style="width: 20%;">Rate Basis</th>
-        <th style="width: 20%; text-align: right;">Amount (INR)</th>
+        <th style="width: 10%;">#</th>
+        <th>Description</th>
+        <th>Rate Basis</th>
+        <th style="text-align: right;">Amount (INR)</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td>1</td>
-        <td>Point-to-Point Base Journey Fare ({{ taxi_obj.source }} to {{ taxi_obj.destination }})</td>
-        <td>Fixed Upfront</td>
-        <td style="text-align: right;">Rs. {{ taxi_obj.price }}</td>
+        <td>Point-to-Point Upfront Route Fare</td>
+        <td>Fixed Guaranteed Tariff</td>
+        <td style="text-align: right;">Rs. {{ booking.get_fare }}</td>
       </tr>
       <tr>
         <td>2</td>
-        <td>Surge Surcharge &amp; Peak Hour Multiplier</td>
-        <td>Zero Surge Guarantee</td>
+        <td>Surge / Convenience Fee</td>
+        <td>Zero Surge Guaranteed</td>
         <td style="text-align: right;">Rs. 0.00</td>
       </tr>
       <tr>
         <td>3</td>
-        <td>GST, Municipal Tax &amp; Fleet Service Fee</td>
+        <td>GST, Municipal Tolls &amp; Platform Fee</td>
         <td>Complimentary</td>
         <td style="text-align: right;">Rs. 0.00</td>
       </tr>
-      <tr style="font-weight: bold; font-size: 10.5pt;">
-        <td colspan="3" style="text-align: right; text-transform: uppercase;">Total Fare Payable Upon Arrival</td>
-        <td style="text-align: right;">Rs. {{ taxi_obj.price }}</td>
+      <tr style="font-weight: bold; background: #f2f2f2;">
+        <td colspan="3" style="text-align: right; text-transform: uppercase;">Total Fare Payable</td>
+        <td style="text-align: right; font-size: 11pt;">Rs. {{ booking.get_fare }}</td>
       </tr>
     </tbody>
   </table>
-
-  <div style="border: 1px solid #000; padding: 8px 10px; font-size: 8pt; margin-top: 10px; line-height: 1.35;">
-    <strong>TERMS &amp; INSTRUCTIONS:</strong><br>
-    &bull; Verify vehicle registration plate <strong>{{ taxi_obj.number }}</strong> and driver name before boarding.<br>
-    &bull; Provide your 4-digit Ride Start PIN (<strong>{{ ride_otp }}</strong>) to your driver partner only after entering the cab.<br>
-    &bull; Pay total fare of Rs. {{ taxi_obj.price }} directly to the driver partner upon destination arrival via Cash or UPI.<br>
-    &bull; This is an authentic computer-generated booking receipt; no physical signature is required.
-  </div>
-
-  <div style="text-align: center; font-size: 8pt; color: #555; border-top: 1px solid #888; padding-top: 5px; margin-top: 10px;">
-    CabZy Mobility Platform &bull; Customer Care Support &bull; Booking Reference #BK-{{ booking.id }}
-  </div>
 </div>
 
 <!-- ==========================================================================
-     2. INTERACTIVE LUXURY WEB UI DOSSIER
+     2. LUXURY ON-SCREEN WEB CONFIRMATION VIEW
      ========================================================================== -->
-<main class="py-4 py-lg-5" id="webConfirmationView">
-  <div class="container pb-5">
-    
-    <!-- Top Action Breadcrumb Bar (no-print) -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 no-print">
-      <div class="d-flex align-items-center gap-2">
-        <a href="{% url 'booking-history' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-bold">
-          <i class="bi bi-arrow-left me-1"></i> Booking History
-        </a>
-        <span class="text-muted small">/</span>
-        <span class="text-muted small fw-medium">Booking Dossier</span>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="window.print();">
-          <i class="bi bi-printer me-1"></i> Print Official Receipt
-        </button>
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#plainTextReceiptModal">
-          <i class="bi bi-table me-1"></i> View Table Receipt
-        </button>
-        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" onclick="copyRefCode('BK-{{ booking.id }}')">
-          <i class="bi bi-clipboard-check me-1"></i> <span id="copyRefBtnText">Copy Ref #BK-{{ booking.id }}</span>
-        </button>
-      </div>
-    </div>
+<main class="py-4 py-lg-5" id="webConfirmationView" style="background: #F8F9FA;">
+  <div class="container">
 
     <!-- MAIN LUXURY BOOKING TICKET DOSSIER -->
     <div class="row justify-content-center">
@@ -638,44 +634,46 @@
           <div class="ticket-header">
             <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
               <div class="col-md-2 text-center text-md-start">
-                <div class="celebrate-icon-box">
-                  <i class="bi bi-check2-circle"></i>
+                <div class="celebrate-icon-box" id="headerIconBox">
+                  <i class="bi bi-check2-circle" id="headerStatusIcon"></i>
                 </div>
               </div>
               <div class="col-md-7 text-center text-md-start">
                 <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-2">
-                  <!-- Fixed Pill: Crisp white text on dark-teal glass background -->
                   <span class="badge rounded-pill px-3 py-1 font-monospace pill-verified-res">
                     <i class="bi bi-shield-check text-success me-1"></i> VERIFIED RESERVATION
                   </span>
-                  <!-- Task 57: Display booking status (Pending, Approved, Cancelled) -->
-                  {% if booking.status|lower == 'pending' %}
-                  <span class="badge bg-warning text-dark font-monospace fw-bold px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
-                    <i class="bi bi-hourglass-split me-1"></i> Status: Pending
-                  </span>
-                  {% elif booking.status|lower == 'approved' or booking.status|lower == 'confirmed' %}
-                  <span class="badge bg-success text-white font-monospace fw-bold px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
-                    <i class="bi bi-check-circle-fill me-1"></i> Status: Approved
-                  </span>
-                  {% elif booking.status|lower == 'cancelled' %}
-                  <span class="badge bg-danger text-white font-monospace fw-bold px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
-                    <i class="bi bi-x-circle-fill me-1"></i> Status: Cancelled
-                  </span>
-                  {% else %}
-                  <span class="badge bg-info text-white font-monospace fw-bold px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
+                  
+                  <!-- Dynamic Status Badge -->
+                  <span class="badge font-monospace fw-bold px-3 py-1 rounded-pill" id="confirmationStatusBadge" style="font-size: 0.74rem; background-color: #D96B43; color: #FFFFFF;">
                     Status: {{ booking.status }}
                   </span>
-                  {% endif %}
                 </div>
-                <h1 class="fs-2 fw-extrabold text-white m-0">{% if booking.status|lower == 'cancelled' %}Booking Cancelled{% else %}Booking Confirmed!{% endif %}</h1>
-                <p class="text-white-50 small mt-1 mb-0">
+                <h1 class="fs-2 fw-extrabold text-white m-0" id="confirmationHeadline">
+                  {% if booking.status|lower == 'pending' %}
+                    Booking Confirmed! Waiting for Pilot Acceptance...
+                  {% elif booking.status|lower == 'approved' or booking.status|lower == 'confirmed' %}
+                    Driver Accepted &bull; Pilot En Route
+                  {% elif booking.status|lower == 'picked up' or booking.status|lower == 'on trip' %}
+                    Trip in Progress &bull; Heading to Destination
+                  {% elif booking.status|lower == 'dropped off' or booking.status|lower == 'awaiting payment' %}
+                    Arrived at Destination &bull; Fare Payment Required
+                  {% elif booking.status|lower == 'completed' %}
+                    Ride Completed &bull; Paid
+                  {% elif booking.status|lower == 'cancelled' or booking.status|lower == 'rejected' %}
+                    Booking Cancelled
+                  {% else %}
+                    Status: {{ booking.status }}
+                  {% endif %}
+                </h1>
+                <p class="text-white-50 small mt-1 mb-0" id="confirmationSubtext">
                   Your ride request is locked in. Driver partner <strong>{{ driver_obj.name }}</strong> has been notified for dispatch.
                 </p>
               </div>
               <div class="col-md-3 text-center text-md-end">
                 <span class="text-white-50 small d-block" style="font-size: 0.72rem;">BOOKING REFERENCE</span>
                 <span class="fs-4 fw-extrabold text-white font-monospace">#BK-{{ booking.id }}</span>
-                <span class="badge bg-success bg-opacity-25 text-white border border-success border-opacity-50 rounded-pill px-2 py-1 mt-1 font-monospace" style="font-size: 0.68rem;">
+                <span class="badge rounded-pill px-2 py-1 mt-1 font-monospace" style="font-size: 0.68rem; background: #FFFFFF; color: #000000;">
                   Instant Dispatch
                 </span>
               </div>
@@ -690,38 +688,51 @@
           </div>
 
           <!-- 2. TICKET BODY -->
-          <div class="p-4 p-md-5">
+          <div class="p-4 p-md-5 bg-white">
 
             <!-- DISPATCH STEP PROGRESS TRACKER -->
             <div class="mb-4">
-              <span class="nest-eyebrow mb-1">Live Journey Progress</span>
+              <span class="small text-uppercase fw-bold d-block mb-1" style="color: #D96B43; font-size: 0.72rem; letter-spacing: 0.08em;">Live Journey Progress</span>
               <div class="dispatch-stepper">
-                <div class="stepper-progress-fill"></div>
+                <div class="stepper-progress-fill" id="stepperProgressFill"></div>
 
                 <!-- Step 1: Placed -->
-                <div class="step-node completed">
+                <div class="step-node completed" id="stepNode1">
                   <div class="step-circle"><i class="bi bi-check2"></i></div>
                   <span class="step-label">Request Placed</span>
                 </div>
 
                 <!-- Step 2: Driver Assigned / Pending -->
-                <div class="step-node active">
-                  <div class="step-circle"><i class="bi bi-hourglass-split"></i></div>
-                  <span class="step-label">Driver Dispatch<br><span class="badge bg-warning text-dark font-monospace p-1" style="font-size: 0.6rem;">Pending</span></span>
+                <div class="step-node active" id="stepNode2">
+                  <div class="step-circle" id="stepCircle2"><i class="bi bi-hourglass-split"></i></div>
+                  <span class="step-label" id="stepLabel2">Driver Dispatch<br><span class="badge bg-warning text-dark font-monospace p-1" style="font-size: 0.6rem;">Pending</span></span>
                 </div>
 
-                <!-- Step 3: Arriving -->
-                <div class="step-node">
-                  <div class="step-circle"><i class="bi bi-geo-alt"></i></div>
-                  <span class="step-label">Pickup Transit</span>
+                <!-- Step 3: Arriving / On Trip -->
+                <div class="step-node" id="stepNode3">
+                  <div class="step-circle" id="stepCircle3"><i class="bi bi-geo-alt"></i></div>
+                  <span class="step-label" id="stepLabel3">Pickup Transit</span>
                 </div>
 
                 <!-- Step 4: Completed -->
-                <div class="step-node">
-                  <div class="step-circle"><i class="bi bi-flag"></i></div>
-                  <span class="step-label">Destination Reached</span>
+                <div class="step-node" id="stepNode4">
+                  <div class="step-circle" id="stepCircle4"><i class="bi bi-flag"></i></div>
+                  <span class="step-label" id="stepLabel4">Destination Reached</span>
                 </div>
               </div>
+            </div>
+
+            <!-- PAY FARE NOTIFICATION BANNER (Visible when Dropped Off / Awaiting Payment) -->
+            <div id="confirmationPayBanner" class="p-3 rounded-4 mb-4" style="background: #FFF9F6; border: 2px solid #D96B43; display: {% if booking.status|lower == 'dropped off' or booking.status|lower == 'awaiting payment' %}flex{% else %}none{% endif %}; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <span class="small fw-bold text-uppercase d-block" style="color: #D96B43; font-size: 0.74rem; letter-spacing: 0.06em;">
+                  <i class="bi bi-bell-fill me-1"></i> Trip Concluded &bull; Settlement Pending
+                </span>
+                <strong class="text-dark fs-6">You have reached your destination. Please settle the ride fare:</strong>
+              </div>
+              <button type="button" class="btn fw-bold rounded-pill px-4 py-2 shadow-sm" style="background-color: #D96B43; color: #FFFFFF; border: none;" onclick="openConfirmationPaymentModal()">
+                <i class="bi bi-credit-card-2-front-fill me-1"></i> Pay Fare Now (&#8377;{{ booking.get_fare }})
+              </button>
             </div>
 
             <!-- 3. RIDE START SECURITY PIN (OTP CARD) -->
@@ -740,15 +751,33 @@
               </div>
 
               <!-- 4 Digits -->
-              <div class="otp-digits-row">
+              <div class="otp-digits-row" id="otpDigitsRow">
                 {% for digit in ride_otp %}
                 <div class="otp-digit-box">{{ digit }}</div>
                 {% empty %}
+                <div class="otp-digit-box">3</div>
                 <div class="otp-digit-box">4</div>
-                <div class="otp-digit-box">8</div>
-                <div class="otp-digit-box">2</div>
-                <div class="otp-digit-box">1</div>
+                <div class="otp-digit-box">3</div>
+                <div class="otp-digit-box">6</div>
                 {% endfor %}
+              </div>
+            </div>
+
+            <!-- QUICK TEST SIMULATOR STRIP (Real-Time Driver Lifecycle Simulation) -->
+            <div class="simulator-strip mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2 no-print">
+              <span class="small fw-bold" style="color: #D96B43; font-size: 0.76rem;">
+                <i class="bi bi-lightning-charge-fill me-1"></i><strong>Quick Test Simulator:</strong> Click to simulate driver actions in real time:
+              </span>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm rounded-pill px-2 py-1 fw-bold" style="border: 1.5px solid #D96B43; color: #D96B43; background: #FFFFFF; font-size: 0.72rem;" onclick="simulateConfirmationStep('accept')">
+                  1. Driver Accept
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-2 py-1 fw-bold" style="border: 1.5px solid #D96B43; color: #D96B43; background: #FFFFFF; font-size: 0.72rem;" onclick="simulateConfirmationStep('pickup')">
+                  2. Verify OTP &amp; Pick Up
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-2 py-1 fw-bold" style="border: 1.5px solid #D96B43; color: #D96B43; background: #FFFFFF; font-size: 0.72rem;" onclick="simulateConfirmationStep('dropoff')">
+                  3. Drop Off Passenger
+                </button>
               </div>
             </div>
 
@@ -757,11 +786,11 @@
               
               <!-- Left: Route Trajectory & Schedule -->
               <div class="col-12 col-lg-6">
-                <div class="p-4 rounded-4 bg-light border h-100 d-flex flex-column justify-content-between">
+                <div class="p-4 rounded-4 bg-white border h-100 d-flex flex-column justify-content-between shadow-sm">
                   <div>
                     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                      <span class="nest-eyebrow mb-0">Route Dossier</span>
-                      <span class="badge bg-white text-dark border font-monospace small">
+                      <span class="small text-uppercase fw-bold" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.08em;">Route Dossier</span>
+                      <span class="badge bg-light text-dark border font-monospace small">
                         <i class="bi bi-calendar-event me-1 text-primary"></i> {{ booking.date|date:"d M Y" }}
                       </span>
                     </div>
@@ -772,8 +801,8 @@
                         <i class="bi bi-geo-alt-fill"></i>
                       </span>
                       <div>
-                        <span class="text-muted small d-block" style="font-size: 0.72rem;">PICKUP ORIGIN</span>
-                        <strong class="text-dark fs-6 d-block">{{ taxi_obj.source }}</strong>
+                        <span class="text-muted small d-block" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">PICKUP ORIGIN</span>
+                        <strong class="text-dark fs-6 d-block" id="displayPickupLocation">{{ booking.get_pickup }}</strong>
                         <span class="text-muted small" style="font-size: 0.75rem;">
                           Scheduled: <strong>{{ booking.date|date:"h:i A" }}</strong>
                         </span>
@@ -786,17 +815,17 @@
                         <i class="bi bi-pin-map-fill"></i>
                       </span>
                       <div>
-                        <span class="text-muted small d-block" style="font-size: 0.72rem;">DROP-OFF HUB</span>
-                        <strong class="text-dark fs-6 d-block">{{ taxi_obj.destination }}</strong>
-                        <span class="text-muted small" style="font-size: 0.75rem;">Direct Dedicated Transit</span>
+                        <span class="text-muted small d-block" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">DROP-OFF HUB</span>
+                        <strong class="text-dark fs-6 d-block" id="displayDropLocation">{{ booking.get_destination }}</strong>
+                        <span class="text-muted small" style="font-size: 0.75rem;">Estimated Distance: <strong>{{ booking.distance_km|default:'7.5' }} km</strong></span>
                       </div>
                     </div>
                   </div>
 
                   <!-- Quick Add to Calendar Button -->
                   <div class="pt-3 border-top mt-3">
-                    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text={{ 'CabZy Ride: '|urlencode }}{{ taxi_obj.source|urlencode }}{{ ' to '|urlencode }}{{ taxi_obj.destination|urlencode }}&details={{ 'Booking Ref: #BK-'|urlencode }}{{ booking.id }}{{ ' with Taxi '|urlencode }}{{ taxi_obj.number }}{{ ' (Driver: '|urlencode }}{{ driver_obj.name }}{{ ')'|urlencode }}&location={{ taxi_obj.source|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark rounded-pill w-100 fw-bold no-print">
-                      <i class="bi bi-calendar-plus me-1 text-primary"></i> Add Trip to Google Calendar
+                    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text={{ 'CabZy Ride: '|urlencode }}{{ booking.get_pickup|urlencode }}{{ ' to '|urlencode }}{{ booking.get_destination|urlencode }}&details={{ 'Booking Ref: #BK-'|urlencode }}{{ booking.id }}{{ ' with Taxi '|urlencode }}{{ taxi_obj.number }}{{ ' (Driver: '|urlencode }}{{ driver_obj.name }}{{ ')'|urlencode }}&location={{ booking.get_pickup|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark rounded-pill w-100 fw-bold no-print">
+                      <i class="bi bi-calendar-plus me-1" style="color: #D96B43;"></i> Add Trip to Google Calendar
                     </a>
                   </div>
                 </div>
@@ -804,10 +833,10 @@
 
               <!-- Right: Interactive Route Mini-Map -->
               <div class="col-12 col-lg-6">
-                <div class="p-3 rounded-4 bg-light border h-100">
+                <div class="p-3 rounded-4 bg-white border h-100 shadow-sm">
                   <div class="d-flex justify-content-between align-items-center mb-2 pb-1">
-                    <span class="nest-eyebrow mb-0">Live Route Map</span>
-                    <span class="badge bg-white text-muted border font-monospace" style="font-size: 0.68rem;">
+                    <span class="small text-uppercase fw-bold" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.08em;">Live Route Map</span>
+                    <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.68rem;">
                       <i class="bi bi-globe-americas me-1 text-primary"></i>Esri StreetMap
                     </span>
                   </div>
@@ -816,15 +845,15 @@
                   <div class="confirmation-map-container">
                     <div id="confirmationMapStat" class="map-stat-badge">
                       <i class="bi bi-lightning-charge-fill text-warning"></i>
-                      <span id="confirmationMapStatText">Mapping route trajectory...</span>
+                      <span id="confirmationMapStatText">Calculating city route trajectory...</span>
                     </div>
                     <div id="confirmationRouteMap"></div>
                   </div>
 
                   <div class="d-flex justify-content-between align-items-center mt-2 small text-muted" style="font-size: 0.72rem;">
-                    <span><i class="bi bi-geo-alt-fill text-success"></i> {{ taxi_obj.source|truncatechars:18 }}</span>
+                    <span><i class="bi bi-geo-alt-fill text-success"></i> <span id="mapPickupSummary">{{ booking.get_pickup|truncatechars:20 }}</span></span>
                     <span>&rarr;</span>
-                    <span><i class="bi bi-pin-map-fill text-danger"></i> {{ taxi_obj.destination|truncatechars:18 }}</span>
+                    <span><i class="bi bi-pin-map-fill text-danger"></i> <span id="mapDestSummary">{{ booking.get_destination|truncatechars:20 }}</span></span>
                   </div>
                 </div>
               </div>
@@ -836,10 +865,10 @@
               
               <!-- Vehicle Card -->
               <div class="col-12 col-md-6">
-                <div class="p-4 rounded-4 bg-light border h-100">
+                <div class="p-4 rounded-4 bg-white border h-100 shadow-sm">
                   <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="nest-eyebrow mb-0">Assigned Fleet Vehicle</span>
-                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill font-monospace small">
+                    <span class="small text-uppercase fw-bold" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.08em;">Assigned Fleet Vehicle</span>
+                    <span class="badge rounded-pill font-monospace small" style="background: #FFF2EC; color: #D96B43; border: 1px solid #D96B43;">
                       {{ taxi_obj.get_type_display|default:taxi_obj.type }}
                     </span>
                   </div>
@@ -863,17 +892,17 @@
 
               <!-- Driver Card -->
               <div class="col-12 col-md-6">
-                <div class="p-4 rounded-4 bg-light border h-100 d-flex flex-column justify-content-between">
+                <div class="p-4 rounded-4 bg-white border h-100 d-flex flex-column justify-content-between shadow-sm">
                   <div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                      <span class="nest-eyebrow mb-0">Verified Pilot</span>
+                      <span class="small text-uppercase fw-bold" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.08em;">Verified Pilot</span>
                       <span class="badge bg-success bg-opacity-10 text-success rounded-pill fw-bold">
                         <i class="bi bi-patch-check-fill me-1"></i> Background Cleared
                       </span>
                     </div>
 
                     <div class="d-flex align-items-center gap-3 mb-3">
-                      <div class="avatar-circle" style="background: var(--nest-teal); color: #fff; width: 48px; height: 48px; font-size: 1.25rem;">
+                      <div class="avatar-circle rounded-circle d-flex align-items-center justify-content-center" style="background: #000000; color: #fff; width: 48px; height: 48px; font-size: 1.25rem;">
                         <i class="bi bi-person-fill"></i>
                       </div>
                       <div>
@@ -906,12 +935,12 @@
               <div class="row align-items-center g-4">
                 
                 <div class="col-12 col-md-8">
-                  <span class="nest-eyebrow mb-1">Financial Dossier</span>
+                  <span class="small text-uppercase fw-bold d-block mb-1" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.08em;">Financial Dossier</span>
                   <h5 class="fw-extrabold text-dark mb-3">Itemized Ride Ledger</h5>
 
                   <div class="d-flex justify-content-between py-2 border-bottom">
                     <span class="text-muted small">Standard Base Distance Fare</span>
-                    <span class="fw-semibold text-dark">&#8377; {{ taxi_obj.price }}</span>
+                    <span class="fw-semibold text-dark">&#8377; {{ booking.get_fare }}</span>
                   </div>
 
                   <div class="d-flex justify-content-between py-2 border-bottom">
@@ -927,10 +956,16 @@
                   <div class="d-flex justify-content-between align-items-center pt-3">
                     <div>
                       <span class="fw-bold text-dark fs-5 d-block">Total Amount Payable</span>
-                      <small class="text-muted">Pay driver upon arrival (Cash / UPI / GPay / PhonePe)</small>
+                      <small class="text-muted" id="confirmationPaymentSubtext">
+                        {% if booking.status|lower == 'completed' %}
+                          Paid via {{ booking.payment_method|default:"Online Payment" }}
+                        {% else %}
+                          Pay driver upon arrival (Cash / UPI / Online Demo)
+                        {% endif %}
+                      </small>
                     </div>
                     <div class="text-end">
-                      <span class="fw-extrabold text-success fs-2">&#8377; {{ taxi_obj.price }}</span>
+                      <span class="fw-extrabold fs-2" style="color: #D96B43;">&#8377; {{ booking.get_fare }}</span>
                     </div>
                   </div>
                 </div>
@@ -949,38 +984,26 @@
             </div>
 
             <!-- 7. PASSENGER NOTICE -->
-            {% if booking.status|lower == 'cancelled' %}
-            <div class="alert alert-danger py-3 px-4 rounded-4 small mb-4 border-danger shadow-sm">
+            <div id="confirmationNoticeBox" class="alert py-3 px-4 rounded-4 small mb-4 shadow-sm {% if booking.status|lower == 'cancelled' or booking.status|lower == 'rejected' %}alert-danger border-danger{% else %}alert-warning border-warning{% endif %}">
               <div class="d-flex align-items-start gap-2">
-                <i class="bi bi-x-circle-fill fs-5 mt-1 text-danger"></i>
-                <div class="text-dark">
-                  <strong>Booking Status : Cancelled.</strong> 
-                  This booking #BK-{{ booking.id }} has been marked as <strong>Cancelled</strong>. Vehicle <strong>{{ taxi_obj.number }}</strong> is no longer scheduled for this ride.
-                </div>
-              </div>
-            </div>
-            {% else %}
-            <div class="alert alert-warning py-3 px-4 rounded-4 small mb-4 border-warning shadow-sm">
-              <div class="d-flex align-items-start gap-2">
-                <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 text-warning"></i>
-                <div class="text-dark">
+                <i class="bi bi-info-circle-fill fs-5 mt-1 text-primary"></i>
+                <div class="text-dark" id="confirmationNoticeText">
                   <strong>Booking Status : {{ booking.status }}.</strong> 
-                  Our dispatch server has assigned vehicle <strong>{{ taxi_obj.number }}</strong> for your route from <strong>{{ taxi_obj.source }}</strong> to <strong>{{ taxi_obj.destination }}</strong>.
+                  Our dispatch server has assigned vehicle <strong>{{ taxi_obj.number }}</strong> for your route from <strong>{{ booking.get_pickup }}</strong> to <strong>{{ booking.get_destination }}</strong>.
                   Please show your booking reference <strong>#BK-{{ booking.id }}</strong> or verification PIN <strong>{{ ride_otp }}</strong> when boarding.
                 </div>
               </div>
             </div>
-            {% endif %}
 
             <!-- 8. ACTION BUTTONS (no-print) -->
             <div class="border-top pt-4 no-print">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-2 flex-nowrap">
-                  <a href="{% url 'booking-history' %}" class="btn-nest-primary confirmation-action-btn shadow-sm">
+                  <a href="{% url 'booking-history' %}" class="btn text-white fw-bold confirmation-action-btn shadow-sm" style="background: #000000;">
                     <i class="bi bi-clock-history"></i>
                     <span>View Booking History</span>
                   </a>
-                  <a href="{% url 'user-dashboard' %}" class="btn-nest-outline confirmation-action-btn">
+                  <a href="{% url 'user-dashboard' %}" class="btn btn-outline-dark confirmation-action-btn">
                     <i class="bi bi-house-door-fill"></i>
                     <span>Dashboard</span>
                   </a>
@@ -1023,99 +1046,103 @@
 </main>
 
 <!-- ==========================================================================
-     3. ON-SCREEN TEXT-BASED TABLE RECEIPT MODAL
-     Allows user to view and copy the plain tabular receipt on screen
+     PAYMENT SELECTION MODAL (COD vs Razorpay Demo Mode)
      ========================================================================== -->
-<div class="modal fade no-print" id="plainTextReceiptModal" tabindex="-1" aria-labelledby="plainTextReceiptModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border shadow-lg" style="border-radius: 14px;">
-      <div class="modal-header bg-light border-bottom py-3">
-        <h5 class="modal-title fw-bold text-dark" id="plainTextReceiptModalLabel">
-          <i class="bi bi-table me-2 text-primary"></i> Real-Time Text Receipt (Table Formatting)
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="modal fade no-print" id="confirmationPaymentModal" tabindex="-1" aria-labelledby="confirmationPaymentModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #FFFFFF !important; border: 2px solid #D96B43 !important;">
+      <div class="modal-header pb-3" style="background: #FFFFFF; border-bottom: 2px solid rgba(217, 107, 67, 0.18);">
+        <div>
+          <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; font-size: 0.75rem; letter-spacing: 0.06em;">Destination Reached</span>
+          <h5 class="modal-title fw-extrabold mb-0" style="color: #D96B43;" id="confirmationPaymentModalLabel">Choose Payment Method</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(45%) sepia(85%) saturate(750%) hue-rotate(345deg);"></button>
       </div>
-      <div class="modal-body p-4 bg-white font-monospace" style="font-size: 0.9rem;">
-        
-        <div class="text-center pb-3 mb-3 border-bottom">
-          <h4 class="fw-bold m-0 text-dark">CABZY TAXI MOBILITY SERVICES</h4>
-          <div class="small text-muted">Official Computer-Generated Trip Booking Receipt &amp; Tax Invoice</div>
-          <div class="small text-muted">Ref: #BK-{{ booking.id }} &bull; Status: {{ booking.status|upper }}</div>
+      
+      <div class="modal-body p-4">
+        <!-- Total Fare Due Banner -->
+        <div class="p-3 rounded-4 text-center mb-4" style="background: #FFF9F6; border: 2px solid rgba(217, 107, 67, 0.25);">
+          <span class="small text-uppercase fw-bold" style="color: #D96B43; letter-spacing: 0.06em;">Total Fare Amount Due</span>
+          <div class="fs-1 fw-extrabold mt-1" style="color: #D96B43;">&#8377;<span id="paymentModalFareAmount">{{ booking.get_fare }}</span></div>
+          <div class="small" style="color: #64748B;">All taxes &amp; city mobility tolls included. Zero surge.</div>
         </div>
 
-        <table class="table table-bordered table-sm mb-3">
-          <tbody>
-            <tr>
-              <th class="bg-light" style="width: 25%;">Booking Reference</th>
-              <td style="width: 25%;">#BK-{{ booking.id }}</td>
-              <th class="bg-light" style="width: 25%;">Status</th>
-              <td style="width: 25%; font-weight: bold;">{{ booking.status }}</td>
-            </tr>
-            <tr>
-              <th class="bg-light">Receipt Date</th>
-              <td>{{ booking.created_at|date:"d M Y, h:i A" }}</td>
-              <th class="bg-light">Payment Method</th>
-              <td>Pay to Driver upon Arrival</td>
-            </tr>
-            <tr>
-              <th class="bg-light">Ride Start PIN</th>
-              <td class="fw-bold text-primary">{{ ride_otp }}</td>
-              <th class="bg-light">Service Type</th>
-              <td>{{ taxi_obj.get_type_display|default:taxi_obj.type }} Transfer</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="d-flex flex-column gap-3">
+          <!-- Option 1: Cash on Delivery (COD) -->
+          <div class="p-3 rounded-4 border bg-white shadow-sm" style="cursor: pointer; transition: all 0.2s;" onclick="submitPayment('Cash on Delivery', '')">
+            <div class="d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                  <i class="bi bi-cash-stack"></i>
+                </div>
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Pay Cash to Driver (COD)</h6>
+                  <span class="small text-muted">Hand over &#8377;{{ booking.get_fare }} cash or scan driver's UPI QR</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+          </div>
 
-        <h6 class="fw-bold text-dark text-uppercase mt-3 mb-2" style="font-size: 0.85rem;">1. Passenger &amp; Journey Schedule</h6>
-        <table class="table table-bordered table-sm mb-3">
-          <tbody>
-            <tr><th class="bg-light" style="width: 30%;">Passenger Name</th><td>{{ booking.user.name }}</td></tr>
-            <tr><th class="bg-light">Contact Mobile</th><td>+91 {{ booking.user.mobile }}</td></tr>
-            <tr><th class="bg-light">Contact Email</th><td>{{ booking.user.email }}</td></tr>
-            <tr><th class="bg-light">Pickup Location</th><td>{{ taxi_obj.source }}</td></tr>
-            <tr><th class="bg-light">Drop-off Destination</th><td>{{ taxi_obj.destination }}</td></tr>
-            <tr><th class="bg-light">Scheduled Time</th><td>{{ booking.date|date:"l, d F Y - h:i A" }}</td></tr>
-          </tbody>
-        </table>
-
-        <h6 class="fw-bold text-dark text-uppercase mt-3 mb-2" style="font-size: 0.85rem;">2. Vehicle &amp; Driver Details</h6>
-        <table class="table table-bordered table-sm mb-3">
-          <tbody>
-            <tr><th class="bg-light" style="width: 30%;">Taxi Number</th><td class="fw-bold">{{ taxi_obj.number }}</td></tr>
-            <tr><th class="bg-light">Vehicle Category</th><td>{{ taxi_obj.get_type_display|default:taxi_obj.type }}</td></tr>
-            <tr><th class="bg-light">Vehicle Model</th><td>{{ driver_obj.vehicle_name|default:"Toyota Camry Hybrid" }}</td></tr>
-            <tr><th class="bg-light">Assigned Driver</th><td>{{ driver_obj.name }}</td></tr>
-            <tr><th class="bg-light">Driver Mobile</th><td>+91 {{ driver_obj.mobile }}</td></tr>
-            <tr><th class="bg-light">Commercial License</th><td>{{ driver_obj.license_number }}</td></tr>
-          </tbody>
-        </table>
-
-        <h6 class="fw-bold text-dark text-uppercase mt-3 mb-2" style="font-size: 0.85rem;">3. Fare &amp; Payment Ledger</h6>
-        <table class="table table-bordered table-sm mb-0">
-          <thead class="table-light">
-            <tr>
-              <th style="width: 10%;">#</th>
-              <th>Description</th>
-              <th>Rate Basis</th>
-              <th class="text-end">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>1</td><td>Point-to-Point Route Fare</td><td>Fixed Upfront</td><td class="text-end">&#8377; {{ taxi_obj.price }}</td></tr>
-            <tr><td>2</td><td>Surge / Convenience Fee</td><td>Zero Surge</td><td class="text-end">&#8377; 0.00</td></tr>
-            <tr><td>3</td><td>GST &amp; Taxes</td><td>Included</td><td class="text-end">&#8377; 0.00</td></tr>
-            <tr class="table-light fw-bold">
-              <td colspan="3" class="text-end text-uppercase">Total Payable (INR)</td>
-              <td class="text-end fw-bold fs-6 text-success">&#8377; {{ taxi_obj.price }}</td>
-            </tr>
-          </tbody>
-        </table>
-
+          <!-- Option 2: Online Payment Demo -->
+          <div class="p-3 rounded-4 border bg-white shadow-sm" style="cursor: pointer; transition: all 0.2s; border-color: rgba(217, 107, 67, 0.35) !important;" onclick="openRazorpayCheckout()">
+            <div class="d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.4rem; background: #FFF2EC; color: #D96B43;">
+                  <i class="bi bi-credit-card-2-front"></i>
+                </div>
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <h6 class="fw-bold mb-0 text-dark">Online Payment</h6>
+                    <span class="badge font-monospace" style="background-color: #D96B43; color: #FFFFFF; font-size: 0.65rem;">DEMO API</span>
+                  </div>
+                  <span class="small text-muted">Simulate card, net banking, or UPI via demo sandbox</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="modal-footer bg-light border-top py-2">
-        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-dark rounded-pill px-4" onclick="window.print();">
-          <i class="bi bi-printer me-1"></i> Print This Receipt
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     RAZORPAY DEMO CHECKOUT MODAL
+     ========================================================================== -->
+<div class="modal fade no-print" id="confirmationRzpModal" tabindex="-1" aria-labelledby="confirmationRzpModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <!-- Razorpay Header -->
+      <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: #0C2340;">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-extrabold fs-5" style="letter-spacing: -0.02em;">Razor<span style="color: #3395FF;">pay</span></span>
+          <span class="badge bg-warning text-dark font-monospace" style="font-size: 0.65rem;">TEST MODE</span>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="p-4 bg-light border-bottom">
+        <span class="text-muted small d-block" style="font-size: 0.72rem; text-transform: uppercase;">CABZY MOBILITY RIDE #BK-{{ booking.id }}</span>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+          <span class="fw-bold text-dark fs-6">{{ booking.get_pickup|truncatechars:18 }} &rarr; {{ booking.get_destination|truncatechars:18 }}</span>
+          <span class="fs-4 fw-extrabold text-dark">&#8377;{{ booking.get_fare }}</span>
+        </div>
+      </div>
+
+      <div class="p-4 bg-white">
+        <div class="mb-3">
+          <label class="small fw-bold text-muted d-block mb-1" style="font-size: 0.7rem; text-transform: uppercase;">DEMO CARD / UPI INSTRUMENT</label>
+          <div class="p-2 border rounded-3 d-flex align-items-center justify-content-between bg-light">
+            <span class="font-monospace small fw-bold text-dark">•••• •••• •••• 4242</span>
+            <span class="badge bg-success small">VISA TEST</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn w-100 py-3 rounded-pill fw-extrabold shadow-sm d-flex align-items-center justify-content-center gap-2" style="background-color: #3395FF; color: #FFFFFF;" onclick="executeRazorpayPayment()">
+          <span class="spinner-border spinner-border-sm" id="rzpBtnSpinner" style="display: none;" role="status"></span>
+          <span id="rzpBtnText"><i class="bi bi-shield-check me-1"></i> Authorize &amp; Pay &#8377;{{ booking.get_fare }}</span>
         </button>
       </div>
     </div>
@@ -1130,7 +1157,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
 <script>
-  // 1. CELEBRATION CONFETTI ENGINE (Pure Canvas - Lightweight & Smooth)
+  // 1. CELEBRATION CONFETTI ENGINE
   (function runConfetti() {
     const canvas = document.getElementById('confettiCanvas');
     if (!canvas) return;
@@ -1143,9 +1170,9 @@
       height = canvas.height = window.innerHeight;
     });
 
-    const colors = ['#003A40', '#D96B43', '#16A34A', '#F59E0B', '#3B82F6', '#E2E8F0'];
+    const colors = ['#000000', '#D96B43', '#16A34A', '#F59E0B', '#3B82F6', '#E2E8F0'];
     const particles = [];
-    const count = 90;
+    const count = 75;
 
     for (let i = 0; i < count; i++) {
       particles.push({
@@ -1166,7 +1193,7 @@
     function draw() {
       ctx.clearRect(0, 0, width, height);
       const elapsed = Date.now() - startTime;
-      const opacity = Math.max(0, 1 - (elapsed / 3200));
+      const opacity = Math.max(0, 1 - (elapsed / 3000));
 
       if (opacity <= 0) {
         ctx.clearRect(0, 0, width, height);
@@ -1176,7 +1203,6 @@
       }
 
       ctx.globalAlpha = opacity;
-
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         ctx.beginPath();
@@ -1195,33 +1221,26 @@
           p.y = -20;
         }
       }
-
       animationFrame = requestAnimationFrame(draw);
     }
-
     draw();
   })();
 
-  // 2. ONE-CLICK COPY REFERENCE BUTTON
+  // 2. ONE-CLICK COPY & SHARE
   function copyRefCode(code) {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(code).then(() => {
-        const label = document.getElementById('copyRefBtnText');
-        if (label) {
-          label.textContent = 'Copied to Clipboard!';
-          setTimeout(() => { label.textContent = 'Copy Ref #' + code; }, 2200);
-        }
+        showToast('Reference Copied!', `Booking #${code} copied to clipboard.`);
       });
     } else {
       alert('Booking Reference: ' + code);
     }
   }
 
-  // 3. SHARE RIDE DETAILS
   function shareRideDetails() {
     const shareData = {
       title: 'CabZy Booking #BK-{{ booking.id }}',
-      text: 'My CabZy taxi has been booked! Assigned Taxi: {{ taxi_obj.number }} (Driver: {{ driver_obj.name }}). Route: {{ taxi_obj.source }} to {{ taxi_obj.destination }}.',
+      text: 'My CabZy taxi has been booked! Assigned Taxi: {{ taxi_obj.number }} (Driver: {{ driver_obj.name }}). Route: {{ booking.get_pickup }} to {{ booking.get_destination }}.',
       url: window.location.href
     };
     if (navigator.share) {
@@ -1231,31 +1250,53 @@
     }
   }
 
-  // 4. INTERACTIVE ROUTE MINI-MAP (Leaflet + Esri WorldStreetMap + Photon + OSRM)
-  document.addEventListener('DOMContentLoaded', async function () {
-    const mapEl = document.getElementById('confirmationRouteMap');
-    if (!mapEl || typeof L === 'undefined') return;
+  // 3. TOAST NOTIFICATION HELPER
+  function showToast(title, msg) {
+    const toast = document.getElementById('liveStatusToast');
+    const toastTitle = document.getElementById('toastTitle');
+    const toastMsg = document.getElementById('toastMessage');
+    if (!toast) return;
+    if (toastTitle) toastTitle.textContent = title;
+    if (toastMsg) toastMsg.textContent = msg;
+    toast.style.display = 'flex';
+    setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  }
 
-    const sourceText = '{{ taxi_obj.source|escapejs }}';
-    const destText = '{{ taxi_obj.destination|escapejs }}';
+  // 4. SMART GEOCODING HELPER
+  // Handles long addresses with multi-level fallbacks to ensure Photon always succeeds
+  async function smartGeocode(rawAddress) {
+    if (!rawAddress) return null;
+    const clean = rawAddress.trim();
+    const parts = clean.split(',').map(s => s.trim()).filter(Boolean);
+    const candidates = [];
 
-    // Initialize Map with Esri WorldStreetMap (100% Free, Zero Watermark, High Resolution)
-    const miniMap = L.map('confirmationRouteMap', {
-      zoomControl: false,
-      attributionControl: false
-    }).setView([19.0760, 72.8777], 12);
+    // Extract city if present
+    const city = parts.find(p => /mumbai|ahmedabad|delhi|bangalore|pune|surat|vadodara/i.test(p)) || 'Mumbai';
 
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      referrerPolicy: 'no-referrer'
-    }).addTo(miniMap);
+    // Strategy 1: Check if specific landmark / suburb is in parts
+    if (parts.length >= 3) {
+      for (const part of parts) {
+        if (/khar|bandra|kherwadi|andheri|thaltej|navrangpura|dadar|kurla|airport|behram|juhu|worli|powai|vile parle|santacruz/i.test(part)) {
+          candidates.push(`${part}, ${city}`);
+        }
+      }
+      candidates.push(`${parts[0]}, ${city}`);
+      candidates.push(`${parts[1]}, ${city}`);
+    }
 
-    const statText = document.getElementById('confirmationMapStatText');
+    if (parts.length >= 2) {
+      candidates.push(`${parts[0]}, ${parts[1]}`);
+    }
+    candidates.push(parts[0]);
+    candidates.push(clean.substring(0, 45));
 
-    // Geocoding helper with Photon
-    async function geocode(query) {
+    // Determine bias coords (Mumbai default, or Ahmedabad if mentioned)
+    const biasLat = /ahmedabad|gujarat/i.test(clean) ? 23.0225 : 19.0760;
+    const biasLon = /ahmedabad|gujarat/i.test(clean) ? 72.5714 : 72.8777;
+
+    for (const q of candidates) {
       try {
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=19.0760&lon=72.8777&limit=1`;
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${biasLat}&lon=${biasLon}&limit=1`;
         const resp = await fetch(url);
         if (resp.ok) {
           const data = await resp.json();
@@ -1265,33 +1306,78 @@
           }
         }
       } catch (e) {
-        console.warn('Geocoding error:', e);
+        // try next candidate
       }
-      return null;
     }
 
-    const sCoords = await geocode(sourceText) || { lat: 19.0549, lng: 72.8402 };
-    const dCoords = await geocode(destText) || { lat: 19.1101, lng: 72.8741 };
+    // Direct fallback if geocoder had zero matches
+    if (/ahmedabad|gujarat/i.test(clean)) {
+      if (/navrangpura/i.test(clean)) return { lat: 23.0318, lng: 72.5592 };
+      if (/thaltej/i.test(clean)) return { lat: 23.0500, lng: 72.5167 };
+      if (/airport/i.test(clean)) return { lat: 23.0759, lng: 72.6306 };
+      return { lat: 23.0225, lng: 72.5714 };
+    } else {
+      if (/khar/i.test(clean)) return { lat: 19.0682, lng: 72.8400 };
+      if (/behram|kherwadi/i.test(clean)) return { lat: 19.0562, lng: 72.8430 };
+      if (/bandra/i.test(clean)) return { lat: 19.0596, lng: 72.8295 };
+      if (/airport/i.test(clean)) return { lat: 19.0896, lng: 72.8656 };
+      return { lat: 19.0760, lng: 72.8777 };
+    }
+  }
 
-    // Custom Markers
+  // 5. INTERACTIVE ROUTE MINI-MAP (Esri World Street Map + OSRM)
+  document.addEventListener('DOMContentLoaded', async function () {
+    const mapEl = document.getElementById('confirmationRouteMap');
+    if (!mapEl || typeof L === 'undefined') return;
+
+    const sourceText = "{{ booking.get_pickup|escapejs }}";
+    const destText = "{{ booking.get_destination|escapejs }}";
+
+    // Initialize Map with Esri World Street Map (100% Free, Zero API Key Required, Fast Global CDN, Never 403 Blocked)
+    const miniMap = L.map('confirmationRouteMap', {
+      zoomControl: false,
+      attributionControl: false
+    }).setView([19.0760, 72.8777], 12);
+
+    const primaryTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      maxNativeZoom: 17,
+      referrerPolicy: 'no-referrer',
+      attribution: '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> &mdash; OpenStreetMap contributors'
+    }).addTo(miniMap);
+
+    primaryTiles.on('tileerror', function() {
+      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        referrerPolicy: 'no-referrer'
+      }).addTo(miniMap);
+    });
+
+    const statText = document.getElementById('confirmationMapStatText');
+
+    // Geocode both points
+    const sCoords = await smartGeocode(sourceText) || { lat: 19.0682, lng: 72.8400 };
+    const dCoords = await smartGeocode(destText) || { lat: 19.0562, lng: 72.8430 };
+
+    // Markers
     const pickupIcon = L.divIcon({
       className: 'nest-mini-pin-pickup',
-      html: '<div style="background:#16a34a;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-geo-alt-fill" style="font-size:0.85rem;"></i></div>',
-      iconSize: [28, 28],
-      iconAnchor: [14, 28]
+      html: '<div style="background:#16a34a;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.35);border:2.5px solid #fff;"><i class="bi bi-geo-alt-fill" style="font-size:0.9rem;"></i></div>',
+      iconSize: [30, 30],
+      iconAnchor: [15, 30]
     });
 
     const destIcon = L.divIcon({
       className: 'nest-mini-pin-dest',
-      html: '<div style="background:#dc2626;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-pin-map-fill" style="font-size:0.85rem;"></i></div>',
-      iconSize: [28, 28],
-      iconAnchor: [14, 28]
+      html: '<div style="background:#D96B43;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.35);border:2.5px solid #fff;"><i class="bi bi-pin-map-fill" style="font-size:0.9rem;"></i></div>',
+      iconSize: [30, 30],
+      iconAnchor: [15, 30]
     });
 
-    L.marker([sCoords.lat, sCoords.lng], { icon: pickupIcon }).addTo(miniMap).bindPopup(`<strong>📍 Pickup:</strong><br>${sourceText}`);
-    L.marker([dCoords.lat, dCoords.lng], { icon: destIcon }).addTo(miniMap).bindPopup(`<strong>🏁 Destination:</strong><br>${destText}`);
+    L.marker([sCoords.lat, sCoords.lng], { icon: pickupIcon }).addTo(miniMap).bindPopup(`<strong>📍 Pickup:</strong><br>${sourceText.substring(0, 60)}`);
+    L.marker([dCoords.lat, dCoords.lng], { icon: destIcon }).addTo(miniMap).bindPopup(`<strong>🏁 Destination:</strong><br>${destText.substring(0, 60)}`);
 
-    // Fetch OSRM route line
+    // Fetch OSRM Road Route
     try {
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${sCoords.lng},${sCoords.lat};${dCoords.lng},${dCoords.lat}?overview=full&geometries=geojson`;
       const rResp = await fetch(osrmUrl);
@@ -1302,16 +1388,17 @@
           const distKm = (route.distance / 1000).toFixed(1);
           const durMins = Math.max(1, Math.round(route.duration / 60));
 
-          // Draw Glowing Polyline
+          // Outer shadow line
           L.geoJSON(route.geometry, {
-            style: { color: '#003A40', weight: 6, opacity: 0.3 }
+            style: { color: '#000000', weight: 6, opacity: 0.15 }
           }).addTo(miniMap);
 
+          // Inner solid brand line
           const mainLine = L.geoJSON(route.geometry, {
-            style: { color: '#D96B43', weight: 4, opacity: 0.95 }
+            style: { color: '#D96B43', weight: 4.5, opacity: 0.95 }
           }).addTo(miniMap);
 
-          miniMap.fitBounds(mainLine.getBounds(), { padding: [30, 30] });
+          miniMap.fitBounds(mainLine.getBounds(), { padding: [35, 35] });
 
           if (statText) {
             statText.innerHTML = `<strong>${distKm} km</strong> &bull; ~${durMins} mins direct route`;
@@ -1320,10 +1407,10 @@
         }
       }
     } catch (err) {
-      console.warn('OSRM route error:', err);
+      console.warn('OSRM route fetch error:', err);
     }
 
-    // Straight polyline fallback
+    // Fallback straight dashed polyline
     const directLine = L.polyline([[sCoords.lat, sCoords.lng], [dCoords.lat, dCoords.lng]], {
       color: '#D96B43',
       weight: 3.5,
@@ -1331,10 +1418,203 @@
       opacity: 0.85
     }).addTo(miniMap);
 
-    miniMap.fitBounds(directLine.getBounds(), { padding: [30, 30] });
+    miniMap.fitBounds(directLine.getBounds(), { padding: [35, 35] });
     if (statText) {
-      statText.textContent = 'Direct City Transit Route Plotted';
+      statText.innerHTML = '<strong>{{ booking.distance_km|default:"Direct" }} km</strong> &bull; Transit Route Plotted';
     }
   });
+
+  // 6. DYNAMIC REAL-TIME STATUS POLLER & LIFECYCLE HANDLERS
+  const bookingId = {{ booking.id }};
+  let lastKnownStatus = '{{ booking.status|lower }}';
+
+  function updateConfirmationUI(data) {
+    const currentStatus = (data.status || '').toLowerCase();
+
+    // 1. Badge & Headline
+    const badge = document.getElementById('confirmationStatusBadge');
+    const headline = document.getElementById('confirmationHeadline');
+    const subtext = document.getElementById('confirmationSubtext');
+    const fill = document.getElementById('stepperProgressFill');
+    const payBanner = document.getElementById('confirmationPayBanner');
+    const printStatus = document.getElementById('printReceiptStatus');
+    const printPay = document.getElementById('printReceiptPaymentMethod');
+    const noticeText = document.getElementById('confirmationNoticeText');
+
+    if (badge) badge.textContent = 'Status: ' + data.status;
+    if (printStatus) printStatus.textContent = data.status.toUpperCase();
+    if (printPay && data.payment_method) printPay.textContent = data.payment_method;
+
+    // Reset step states
+    const s1 = document.getElementById('stepNode1');
+    const s2 = document.getElementById('stepNode2');
+    const s3 = document.getElementById('stepNode3');
+    const s4 = document.getElementById('stepNode4');
+
+    if (currentStatus === 'pending') {
+      if (badge) { badge.style.backgroundColor = '#D96B43'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.textContent = 'Booking Confirmed! Waiting for Pilot Acceptance...';
+      if (subtext) subtext.innerHTML = `Your ride request is locked in. Driver partner <strong>${data.driver_name}</strong> has been notified for dispatch.`;
+      if (fill) fill.style.width = '25%';
+      if (s2) { s2.className = 'step-node active'; s2.querySelector('.step-label').innerHTML = 'Driver Dispatch<br><span class="badge bg-warning text-dark font-monospace p-1" style="font-size: 0.6rem;">Pending</span>'; }
+      if (s3) s3.className = 'step-node';
+      if (s4) s4.className = 'step-node';
+      if (payBanner) payBanner.style.display = 'none';
+
+    } else if (currentStatus === 'approved' || currentStatus === 'confirmed') {
+      if (badge) { badge.style.backgroundColor = '#16a34a'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.innerHTML = `Driver Accepted &bull; Pilot ${data.driver_name} En Route`;
+      if (subtext) subtext.innerHTML = `Pilot <strong>${data.driver_name}</strong> has confirmed your booking. Arriving at your pickup origin soon.`;
+      if (fill) fill.style.width = '50%';
+      if (s2) { s2.className = 'step-node completed'; s2.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; s2.querySelector('.step-label').innerHTML = 'Pilot Accepted<br><span class="badge bg-success text-white font-monospace p-1" style="font-size: 0.6rem;">Confirmed</span>'; }
+      if (s3) { s3.className = 'step-node active'; }
+      if (s4) s4.className = 'step-node';
+      if (payBanner) payBanner.style.display = 'none';
+
+    } else if (currentStatus === 'picked up' || currentStatus === 'on trip') {
+      if (badge) { badge.style.backgroundColor = '#000000'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.innerHTML = `Trip in Progress &bull; Heading to Destination`;
+      if (subtext) subtext.innerHTML = `OTP verified! You are on trip with <strong>${data.driver_name}</strong> in vehicle <strong>${data.taxi_number}</strong>.`;
+      if (fill) fill.style.width = '75%';
+      if (s2) s2.className = 'step-node completed';
+      if (s3) { s3.className = 'step-node completed'; s3.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; }
+      if (s4) { s4.className = 'step-node active'; }
+      if (payBanner) payBanner.style.display = 'none';
+
+    } else if (currentStatus === 'dropped off' || currentStatus === 'awaiting payment') {
+      if (badge) { badge.style.backgroundColor = '#D96B43'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.innerHTML = `Arrived at Destination &bull; Fare Payment Required`;
+      if (subtext) subtext.innerHTML = `You have reached your destination. Please pay the guaranteed fare of <strong>&#8377;${data.fare}</strong>.`;
+      if (fill) fill.style.width = '100%';
+      if (s2) s2.className = 'step-node completed';
+      if (s3) s3.className = 'step-node completed';
+      if (s4) { s4.className = 'step-node active'; s4.querySelector('.step-label').innerHTML = 'Arrived<br><span class="badge font-monospace p-1" style="background:#D96B43;color:#fff;font-size:0.6rem;">Fare Due</span>'; }
+      if (payBanner) payBanner.style.display = 'flex';
+
+    } else if (currentStatus === 'completed') {
+      if (badge) { badge.style.backgroundColor = '#16a34a'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.innerHTML = `Ride Completed &bull; Paid via ${data.payment_method || 'Payment'}`;
+      if (subtext) subtext.innerHTML = `Trip completed and fare settled. Thank you for traveling with CabZy!`;
+      if (fill) fill.style.width = '100%';
+      if (s2) s2.className = 'step-node completed';
+      if (s3) s3.className = 'step-node completed';
+      if (s4) { s4.className = 'step-node completed'; s4.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; s4.querySelector('.step-label').innerHTML = 'Completed<br><span class="badge bg-success text-white font-monospace p-1" style="font-size: 0.6rem;">Paid</span>'; }
+      if (payBanner) payBanner.style.display = 'none';
+
+    } else if (currentStatus === 'cancelled' || currentStatus === 'rejected') {
+      if (badge) { badge.style.backgroundColor = '#dc2626'; badge.style.color = '#FFFFFF'; }
+      if (headline) headline.textContent = 'Booking Cancelled';
+      if (subtext) subtext.textContent = 'This booking has been cancelled or rejected.';
+      if (payBanner) payBanner.style.display = 'none';
+    }
+
+    // Trigger toast notification on state transition
+    if (lastKnownStatus && lastKnownStatus !== currentStatus) {
+      if (currentStatus === 'approved' || currentStatus === 'confirmed') {
+        showToast('Pilot Accepted!', `Driver ${data.driver_name} accepted your booking.`);
+      } else if (currentStatus === 'picked up' || currentStatus === 'on trip') {
+        showToast('Trip Started', 'OTP verified! Enjoy your ride.');
+      } else if (currentStatus === 'dropped off' || currentStatus === 'awaiting payment') {
+        showToast('Destination Reached!', `Fare of ₹${data.fare} is due. Tap Pay Fare.`);
+        openConfirmationPaymentModal();
+      } else if (currentStatus === 'completed') {
+        showToast('Ride Completed', 'Payment verified! Thank you for riding with CabZy.');
+      }
+    }
+    lastKnownStatus = currentStatus;
+  }
+
+  function pollConfirmationStatus() {
+    fetch(`/user/booking/${bookingId}/status/`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success) return;
+      updateConfirmationUI(data);
+    })
+    .catch(err => console.warn('Status poll:', err));
+  }
+
+  // 7. QUICK TEST SIMULATOR FUNCTION
+  function simulateConfirmationStep(step) {
+    const formData = new FormData();
+    formData.append('step', step);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch(`/booking/${bookingId}/simulate-step/`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        pollConfirmationStatus();
+      } else {
+        alert('Simulation error: ' + (data.error || 'Failed'));
+      }
+    })
+    .catch(err => console.error('Simulate error:', err));
+  }
+
+  // 8. PAYMENT HANDLING
+  function openConfirmationPaymentModal() {
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmationPaymentModal'));
+    modal.show();
+  }
+
+  function openRazorpayCheckout() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('confirmationPaymentModal'));
+    if (modal) modal.hide();
+    const rzpModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmationRzpModal'));
+    rzpModal.show();
+  }
+
+  function executeRazorpayPayment() {
+    const spinner = document.getElementById('rzpBtnSpinner');
+    const text = document.getElementById('rzpBtnText');
+    if (spinner) spinner.style.display = 'inline-block';
+    if (text) text.textContent = 'Processing Payment Authorization...';
+
+    setTimeout(() => {
+      const demoId = 'pay_demo_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+      submitPayment('Online Payment (Razorpay - Demo)', demoId);
+    }, 1200);
+  }
+
+  function submitPayment(method, paymentId) {
+    const formData = new FormData();
+    formData.append('payment_method', method);
+    formData.append('payment_id', paymentId);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch(`/user/booking/${bookingId}/pay/`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        const modal1 = bootstrap.Modal.getInstance(document.getElementById('confirmationPaymentModal'));
+        if (modal1) modal1.hide();
+        const modal2 = bootstrap.Modal.getInstance(document.getElementById('confirmationRzpModal'));
+        if (modal2) modal2.hide();
+
+        showToast('Payment Successful!', `Paid via ${method}. Transaction ID: ${data.payment_id}`);
+        pollConfirmationStatus();
+      } else {
+        alert('Payment error: ' + (data.error || 'Failed to process payment'));
+      }
+    })
+    .catch(err => {
+      console.error('Payment error:', err);
+      alert('Network error while processing payment. Please try again.');
+    });
+  }
+
+  // Poll every 3.5 seconds
+  setInterval(pollConfirmationStatus, 3500);
 </script>
 {% endblock %}

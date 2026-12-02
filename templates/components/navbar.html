@@ -22,6 +22,9 @@
                 <a href="{% url 'booking-history' %}" class="nav-link-animated {% if request.resolver_match.url_name == 'booking-history' or request.resolver_match.url_name == 'user-bookings' %}active{% endif %}">
                     My Journeys
                 </a>
+                <a href="{% url 'user-payments' %}" class="nav-link-animated {% if request.resolver_match.url_name == 'user-payments' or request.resolver_match.url_name == 'payments' %}active{% endif %}">
+                    Payments
+                </a>
                 <a href="{% url 'user-dashboard' %}#how-it-works" class="nav-link-animated">
                     How it works
                 </a>
@@ -49,6 +52,11 @@
                     <li>
                         <a class="dropdown-item py-2 fw-semibold rounded-3 text-dark d-flex align-items-center gap-2" href="{% url 'booking-history' %}">
                             <i class="bi bi-clock-history text-primary"></i> Booking History
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-2 fw-semibold rounded-3 text-dark d-flex align-items-center gap-2" href="{% url 'user-payments' %}">
+                            <i class="bi bi-credit-card-2-front text-primary"></i> Payment Transactions
                         </a>
                     </li>
                     {% endif %}
