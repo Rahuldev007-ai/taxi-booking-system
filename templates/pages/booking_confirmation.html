@@ -939,7 +939,12 @@
                   <h5 class="fw-extrabold text-dark mb-3">Itemized Ride Ledger</h5>
 
                   <div class="d-flex justify-content-between py-2 border-bottom">
-                    <span class="text-muted small">Standard Base Distance Fare</span>
+                    <span class="text-muted small">Trip Distance &amp; Vehicle Class</span>
+                    <span class="fw-bold text-dark font-monospace">{{ booking.distance_km|default:'7.5' }} km &bull; {{ taxi_obj.get_type_display|default:taxi_obj.type }}</span>
+                  </div>
+
+                  <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted small">Calculated Distance Fare</span>
                     <span class="fw-semibold text-dark">&#8377; {{ booking.get_fare }}</span>
                   </div>
 
@@ -994,6 +999,43 @@
                 </div>
               </div>
             </div>
+
+            <!-- 7.5 REAL-TIME DRIVER RATING & REVIEW (Visible on Completed Rides) -->
+            {% if booking.status|lower == 'completed' %}
+            <div class="border rounded-4 p-4 mb-4 bg-white shadow-sm no-print">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <span class="small text-uppercase fw-bold" style="color: #D96B43; font-size: 0.75rem;">Real-Time Feedback</span>
+                  <h5 class="fw-extrabold text-dark mb-0">Rate &amp; Review {{ driver_obj.name }}</h5>
+                </div>
+                {% if booking.review %}
+                <span class="badge bg-success text-white rounded-pill px-3 py-1">Reviewed ({{ booking.review.rating }} &#9733;)</span>
+                {% endif %}
+              </div>
+              <form method="post" action="{% url 'submit-ride-review' booking.id %}" class="row g-3 align-items-end">
+                {% csrf_token %}
+                <div class="col-md-3">
+                  <label class="form-label small fw-bold text-dark">Star Rating</label>
+                  <select name="rating" class="form-select rounded-3 fw-bold">
+                    <option value="5" {% if booking.review.rating == 5 %}selected{% endif %}>5 &#9733; — Excellent</option>
+                    <option value="4" {% if booking.review.rating == 4 %}selected{% endif %}>4 &#9733; — Very Good</option>
+                    <option value="3" {% if booking.review.rating == 3 %}selected{% endif %}>3 &#9733; — Good</option>
+                    <option value="2" {% if booking.review.rating == 2 %}selected{% endif %}>2 &#9733; — Fair</option>
+                    <option value="1" {% if booking.review.rating == 1 %}selected{% endif %}>1 &#9733; — Poor</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-dark">Your Review Comment</label>
+                  <input type="text" name="comment" value="{{ booking.review.comment|default:'' }}" class="form-control rounded-3" placeholder="Share your trip experience with {{ driver_obj.name }}...">
+                </div>
+                <div class="col-md-3">
+                  <button type="submit" class="btn w-100 text-white fw-bold rounded-pill py-2" style="background: #D96B43;">
+                    {% if booking.review %}Update Review{% else %}Submit Review{% endif %}
+                  </button>
+                </div>
+              </form>
+            </div>
+            {% endif %}
 
             <!-- 8. ACTION BUTTONS (no-print) -->
             <div class="border-top pt-4 no-print">
@@ -1153,6 +1195,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
@@ -1263,36 +1306,50 @@
   }
 
   // 4. SMART GEOCODING HELPER
-  // Handles long addresses with multi-level fallbacks to ensure Photon always succeeds
+  // Resolves exact Indian addresses using Nominatim first, then Photon with proper regional bias
   async function smartGeocode(rawAddress) {
     if (!rawAddress) return null;
     const clean = rawAddress.trim();
     const parts = clean.split(',').map(s => s.trim()).filter(Boolean);
-    const candidates = [];
 
-    // Extract city if present
-    const city = parts.find(p => /mumbai|ahmedabad|delhi|bangalore|pune|surat|vadodara/i.test(p)) || 'Mumbai';
-
-    // Strategy 1: Check if specific landmark / suburb is in parts
+    // 1. Try Nominatim with full clean address (matches reverse-geocoded India addresses accurately)
+    const nominatimCandidates = [clean];
     if (parts.length >= 3) {
-      for (const part of parts) {
-        if (/khar|bandra|kherwadi|andheri|thaltej|navrangpura|dadar|kurla|airport|behram|juhu|worli|powai|vile parle|santacruz/i.test(part)) {
-          candidates.push(`${part}, ${city}`);
-        }
-      }
-      candidates.push(`${parts[0]}, ${city}`);
-      candidates.push(`${parts[1]}, ${city}`);
+      nominatimCandidates.push(`${parts[0]}, ${parts[parts.length - 3]}, ${parts[parts.length - 2]}`);
+      nominatimCandidates.push(`${parts[0]}, ${parts[parts.length - 2]}`);
+    } else if (parts.length === 2) {
+      nominatimCandidates.push(`${parts[0]}, ${parts[1]}`);
     }
 
+    for (const nq of nominatimCandidates) {
+      try {
+        const nUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(nq)}&limit=1&countrycodes=in`;
+        const nResp = await fetch(nUrl, { headers: { 'Accept': 'application/json' } });
+        if (nResp.ok) {
+          const nData = await nResp.json();
+          if (nData && nData.length > 0) {
+            return { lat: parseFloat(nData[0].lat), lng: parseFloat(nData[0].lon) };
+          }
+        }
+      } catch (e) {
+        // continue to Photon fallback
+      }
+    }
+
+    // 2. Photon fallback with accurate city/state detection
+    const isGujarat = /ahmedabad|gandhinagar|kalol|rancharda|navrangpura|thaltej|gujarat|surat|vadodara|rajkot/i.test(clean);
+    const city = parts.find(p => /mumbai|ahmedabad|gandhinagar|kalol|delhi|bangalore|pune|surat|vadodara|rajkot|gujarat/i.test(p))
+      || (isGujarat ? 'Gujarat' : 'Mumbai');
+
+    const candidates = [clean];
     if (parts.length >= 2) {
+      candidates.push(`${parts[0]}, ${city}`);
       candidates.push(`${parts[0]}, ${parts[1]}`);
     }
     candidates.push(parts[0]);
-    candidates.push(clean.substring(0, 45));
 
-    // Determine bias coords (Mumbai default, or Ahmedabad if mentioned)
-    const biasLat = /ahmedabad|gujarat/i.test(clean) ? 23.0225 : 19.0760;
-    const biasLon = /ahmedabad|gujarat/i.test(clean) ? 72.5714 : 72.8777;
+    const biasLat = isGujarat ? 23.0225 : 19.0760;
+    const biasLon = isGujarat ? 72.5714 : 72.8777;
 
     for (const q of candidates) {
       try {
@@ -1310,9 +1367,10 @@
       }
     }
 
-    // Direct fallback if geocoder had zero matches
-    if (/ahmedabad|gujarat/i.test(clean)) {
-      if (/navrangpura/i.test(clean)) return { lat: 23.0318, lng: 72.5592 };
+    // 3. Final regional fallback if offline
+    if (isGujarat) {
+      if (/rancharda/i.test(clean)) return { lat: 23.0696, lng: 72.4411 };
+      if (/navrangpura/i.test(clean)) return { lat: 23.0360, lng: 72.5643 };
       if (/thaltej/i.test(clean)) return { lat: 23.0500, lng: 72.5167 };
       if (/airport/i.test(clean)) return { lat: 23.0759, lng: 72.6306 };
       return { lat: 23.0225, lng: 72.5714 };
@@ -1477,7 +1535,7 @@
       if (subtext) subtext.innerHTML = `OTP verified! You are on trip with <strong>${data.driver_name}</strong> in vehicle <strong>${data.taxi_number}</strong>.`;
       if (fill) fill.style.width = '75%';
       if (s2) s2.className = 'step-node completed';
-      if (s3) { s3.className = 'step-node completed'; s3.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; }
+      if (s3) { s3.className = 'step-node completed'; s3.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; s3.querySelector('.step-label').innerHTML = 'On Trip<br><span class="badge bg-dark text-white font-monospace p-1" style="font-size: 0.6rem;">In Transit</span>'; }
       if (s4) { s4.className = 'step-node active'; }
       if (payBanner) payBanner.style.display = 'none';
 
@@ -1499,6 +1557,8 @@
       if (s2) s2.className = 'step-node completed';
       if (s3) s3.className = 'step-node completed';
       if (s4) { s4.className = 'step-node completed'; s4.querySelector('.step-circle').innerHTML = '<i class="bi bi-check2"></i>'; s4.querySelector('.step-label').innerHTML = 'Completed<br><span class="badge bg-success text-white font-monospace p-1" style="font-size: 0.6rem;">Paid</span>'; }
+      const paySub = document.getElementById('confirmationPaymentSubtext');
+      if (paySub) paySub.textContent = `Paid via ${data.payment_method || 'Online Payment'}`;
       if (payBanner) payBanner.style.display = 'none';
 
     } else if (currentStatus === 'cancelled' || currentStatus === 'rejected') {
@@ -1575,18 +1635,62 @@
     const spinner = document.getElementById('rzpBtnSpinner');
     const text = document.getElementById('rzpBtnText');
     if (spinner) spinner.style.display = 'inline-block';
-    if (text) text.textContent = 'Processing Payment Authorization...';
+    if (text) text.textContent = 'Creating Razorpay Test Order...';
 
-    setTimeout(() => {
-      const demoId = 'pay_demo_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-      submitPayment('Online Payment (Razorpay - Demo)', demoId);
-    }, 1200);
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch(`/user/booking/${bookingId}/create-razorpay-order/`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd
+    })
+    .then(res => res.json())
+    .then(order => {
+      if (!order.success) {
+        if (spinner) spinner.style.display = 'none';
+        alert('Razorpay order error: ' + (order.error || 'Could not create order'));
+        return;
+      }
+      const modal2 = bootstrap.Modal.getInstance(document.getElementById('confirmationRzpModal'));
+      if (modal2) modal2.hide();
+
+      const options = {
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'CabZy Mobility',
+        description: `Ride #BK-${order.booking_id} Fare Settlement`,
+        order_id: order.order_id,
+        handler: function (response) {
+          submitPayment('Online (Razorpay Test)', response.razorpay_payment_id, response);
+        },
+        prefill: {
+          name: order.customer_name,
+          email: order.customer_email,
+          contact: order.customer_mobile
+        },
+        theme: { color: '#D96B43' }
+      };
+      const rzp = new Razorpay(options);
+      rzp.open();
+    })
+    .catch(err => {
+      if (spinner) spinner.style.display = 'none';
+      console.error('Razorpay error:', err);
+      alert('Network error creating Razorpay order.');
+    });
   }
 
-  function submitPayment(method, paymentId) {
+  function submitPayment(method, paymentId, rzpResponse) {
     const formData = new FormData();
     formData.append('payment_method', method);
-    formData.append('payment_id', paymentId);
+    formData.append('payment_id', paymentId || '');
+    if (rzpResponse) {
+      formData.append('razorpay_order_id', rzpResponse.razorpay_order_id || '');
+      formData.append('razorpay_payment_id', rzpResponse.razorpay_payment_id || '');
+      formData.append('razorpay_signature', rzpResponse.razorpay_signature || '');
+    }
     formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
     fetch(`/user/booking/${bookingId}/pay/`, {

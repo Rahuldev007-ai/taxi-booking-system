@@ -16,6 +16,9 @@
                 <a href="{% url 'driver-bookings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-bookings' or request.resolver_match.url_name == 'driver-bookings-alt' or request.resolver_match.url_name == 'driver-assigned-bookings' %}active{% endif %}">
                     <span>Assigned Bookings</span>
                 </a>
+                <a href="{% url 'driver-payments' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-payments' %}active{% endif %}">
+                    <span>Payments &amp; Receipts</span>
+                </a>
                 <a href="{% url 'driver-profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-profile' or request.resolver_match.url_name == 'driver-profile-alt' %}active{% endif %}">
                     <span>My Profile</span>
                 </a>
@@ -95,6 +98,10 @@
                 <a href="{% url 'driver-bookings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-bookings' or request.resolver_match.url_name == 'driver-bookings-alt' or request.resolver_match.url_name == 'driver-assigned-bookings' %}active{% endif %}">
                     <i class="bi bi-journal-check sidebar-link-icon"></i>
                     <span>Assigned Bookings</span>
+                </a>
+                <a href="{% url 'driver-payments' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-payments' %}active{% endif %}">
+                    <i class="bi bi-receipt sidebar-link-icon"></i>
+                    <span>Payments &amp; Receipts</span>
                 </a>
                 <a href="{% url 'driver-profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'driver-profile' or request.resolver_match.url_name == 'driver-profile-alt' %}active{% endif %}">
                     <i class="bi bi-person-vcard-fill sidebar-link-icon"></i>

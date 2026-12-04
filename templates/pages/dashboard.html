@@ -467,11 +467,23 @@
                         <i class="bi bi-credit-card-2-front-fill me-1"></i> Pay Fare Now (&#8377;{{ active_ride.get_fare }})
                       </button>
                       {% elif active_ride.status|lower == 'completed' %}
-                      <span class="badge py-2 px-3 rounded-pill fw-bold" style="background-color: #FFF2EC; color: #D96B43; border: 1.5px solid #D96B43;"><i class="bi bi-check-all me-1"></i> Completed &bull; Paid</span>
+                      <span class="badge py-2 px-3 rounded-pill fw-bold" style="background-color: #FFFFFF !important; color: #D96B43 !important; border: 1.5px solid #D96B43 !important;"><i class="bi bi-check-all me-1"></i> Completed &bull; Paid</span>
                       {% else %}
-                      <span class="badge px-3 py-2 rounded-pill small fw-bold" style="background-color: #FFF2EC; color: #D96B43; border: 1.5px solid #D96B43;">
-                        <span class="spinner-grow spinner-grow-sm me-1" style="color: #D96B43;" role="status"></span> Live Active
-                      </span>
+                      <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                        <span class="badge px-3 py-2 rounded-pill small fw-bold" style="background-color: #FFF2EC; color: #D96B43; border: 1.5px solid #D96B43;">
+                          <span class="spinner-grow spinner-grow-sm me-1" style="color: #D96B43;" role="status"></span> Live Active
+                        </span>
+                        {% if active_ride.status|lower == 'pending' or active_ride.status|lower == 'approved' or active_ride.status|lower == 'confirmed' %}
+                        <form method="post" action="{% url 'user-dashboard' %}" class="m-0" onsubmit="return confirm('Cancel Ride #BK-{{ active_ride.id }}?');">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="cancel_booking">
+                          <input type="hidden" name="booking_id" value="{{ active_ride.id }}">
+                          <button type="submit" class="btn btn-sm rounded-pill px-3 py-1 fw-bold" style="border: 1.5px solid #dc2626; color: #dc2626; background: #FFFFFF;">
+                            Cancel Ride
+                          </button>
+                        </form>
+                        {% endif %}
+                      </div>
                       {% endif %}
                     </div>
                   </div>
@@ -556,6 +568,8 @@
               </div>
 
               <form method="get" action="{% url 'user-dashboard' %}#search-results" autocomplete="off">
+                <input type="hidden" id="search_distance_km" name="distance_km" value="{{ request.GET.distance_km|default:'' }}">
+                <input type="hidden" id="search_duration_mins" name="duration_mins" value="{{ request.GET.duration_mins|default:'' }}">
                 <div class="row g-2 mb-2">
                   <!-- Source / Pickup Input -->
                   <div class="col-12 location-input-container">
@@ -644,7 +658,7 @@
       </div>
     </section>
 
-    <!-- SEARCH QUERY RESULTS SECTION (Real nearby driver cards, distance, duration, upfront fare) -->
+    <!-- SEARCH QUERY RESULTS SECTION (Real nearby driver cards, distance, per-km fare, open vehicle filter) -->
     {% if searched %}
     <section class="container mb-5" id="search-results">
       <div class="dashboard-card p-4">
@@ -652,25 +666,65 @@
           <div>
             <span class="nest-eyebrow mb-0">Live Driver Dispatch</span>
             <h2 class="fs-4 fw-extrabold text-dark m-0">
-              Route: <span class="text-primary">{{ source }}</span> &rarr; <span class="text-primary">{{ destination }}</span>
+              Route: <span style="color: #D96B43;">{{ source }}</span> &rarr; <span style="color: #D96B43;">{{ destination }}</span>
             </h2>
-            <div class="small text-muted mt-1">
-              <i class="bi bi-geo-alt-fill text-danger me-1"></i> Trip Distance: <strong>{{ route_distance }} km</strong> &bull;
-              <i class="bi bi-clock-fill text-warning me-1"></i> Estimated Travel Time: <strong>{{ route_duration }} mins</strong>
+            <div class="small text-muted mt-1 d-flex flex-wrap align-items-center gap-2">
+              <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> Trip Distance: <strong class="text-dark">{{ route_distance }} km</strong></span>
+              <span>&bull;</span>
+              <span><i class="bi bi-clock-fill text-warning me-1"></i> Est. Time: <strong class="text-dark">{{ route_duration }} mins</strong></span>
+              {% if is_long_distance %}
+              <span class="badge rounded-pill px-2 py-1 fw-bold" style="background: #FFF2EC; color: #D96B43; border: 1px solid #D96B43;">
+                Long Distance Tariff Applied
+              </span>
+              {% endif %}
             </div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="nest-badge nest-badge-completed fs-6 py-2 px-3">
+            <span class="nest-badge nest-badge-completed fs-6 py-2 px-3" id="visibleResultsCountBadge">
               {{ total_matches }} Available Cabs Matched
             </span>
             <a href="{% url 'user-dashboard' %}" class="btn-nest-outline py-2 px-3 fs-7">Clear Search</a>
           </div>
         </div>
 
+        <!-- OPEN VEHICLE CHOICE FILTER BAR -->
+        <div class="p-3 rounded-4 mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3" style="background: #F8FAFC; border: 1px solid rgba(0, 0, 0, 0.08);">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-extrabold text-uppercase text-muted me-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Vehicle Choice:</span>
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold vehicle-filter-btn active" style="background: #000000; color: #FFFFFF; border: 1.5px solid #000000;" onclick="filterSearchVehicles('ALL', this)">
+              All ({{ vehicle_counts.ALL }})
+            </button>
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold vehicle-filter-btn" style="background: #FFFFFF; color: #000000; border: 1.5px solid rgba(0,0,0,0.18);" onclick="filterSearchVehicles('HATCHBACK', this)">
+              Hatchback ({{ vehicle_counts.HATCHBACK }}) &bull; &#8377;12/km
+            </button>
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold vehicle-filter-btn" style="background: #FFFFFF; color: #000000; border: 1.5px solid rgba(0,0,0,0.18);" onclick="filterSearchVehicles('SEDAN', this)">
+              Sedan ({{ vehicle_counts.SEDAN }}) &bull; &#8377;16/km
+            </button>
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold vehicle-filter-btn" style="background: #FFFFFF; color: #000000; border: 1.5px solid rgba(0,0,0,0.18);" onclick="filterSearchVehicles('SUV', this)">
+              SUV ({{ vehicle_counts.SUV }}) &bull; &#8377;22/km
+            </button>
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold vehicle-filter-btn" style="background: #FFFFFF; color: #000000; border: 1.5px solid rgba(0,0,0,0.18);" onclick="filterSearchVehicles('PREMIUM', this)">
+              Premium ({{ vehicle_counts.PREMIUM }}) &bull; &#8377;28/km
+            </button>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <label for="sortVehiclesSelect" class="small fw-bold text-muted text-nowrap mb-0">Sort by:</label>
+            <select id="sortVehiclesSelect" class="form-select form-select-sm rounded-pill fw-semibold" style="min-width: 155px; border: 1.5px solid rgba(0,0,0,0.18);" onchange="sortSearchVehicles(this.value)">
+              <option value="fare_asc">Lowest Price</option>
+              <option value="fare_desc">Highest Price</option>
+              <option value="eta_asc">Fastest Arrival</option>
+            </select>
+          </div>
+        </div>
+
         <!-- LIST OF MATCHING TAXIS & NEARBY DRIVERS -->
-        <div class="row g-4 mt-1">
+        <div class="row g-4 mt-1" id="searchResultsGrid">
           {% for taxi in matching_taxis %}
-          <div class="col-12 col-md-6 col-lg-4">
+          <div class="col-12 col-md-6 col-lg-4 taxi-result-col"
+               data-vehicle-type="{{ taxi.type|upper }}"
+               data-fare="{{ taxi.calculated_fare|default:taxi.price }}"
+               data-eta="{{ taxi.driver_eta|default:'5' }}">
             <div class="p-4 rounded-4 border bg-white shadow-sm h-100 d-flex flex-column justify-content-between position-relative taxi-dispatch-card">
               <div>
                 <!-- Vehicle Class & Proximity -->
@@ -690,8 +744,8 @@
                 <!-- Driver Details Card Strip -->
                 <div class="p-3 rounded-3 bg-light border mb-3">
                   <div class="d-flex align-items-center justify-content-between mb-1">
-                    <div class="fw-bold text-dark small"><i class="bi bi-person-fill text-primary me-1"></i>{{ taxi.driver.name }}</div>
-                    <span class="badge bg-warning text-dark fw-bold" style="font-size: 0.72rem;"><i class="bi bi-star-fill me-1"></i>4.9</span>
+                    <div class="fw-bold text-dark small"><i class="bi bi-person-fill me-1" style="color: #D96B43;"></i>{{ taxi.driver.name }}</div>
+                    <span class="badge bg-white text-dark border fw-bold" style="font-size: 0.72rem;"><i class="bi bi-star-fill text-warning me-1"></i>4.9</span>
                   </div>
                   <div class="text-muted small d-flex justify-content-between">
                     <span>Pickup Arrival:</span>
@@ -703,11 +757,15 @@
                   </div>
                 </div>
 
-                <!-- Route & Distance Summary -->
+                <!-- Route, Distance & Per-Km Rate Summary -->
                 <div class="p-2 px-3 rounded-3 border bg-white mb-3">
                   <div class="d-flex justify-content-between small text-muted">
                     <span>Route Distance:</span>
                     <strong class="text-dark">{{ taxi.calculated_distance|default:route_distance }} km</strong>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted mt-1">
+                    <span>Per-Km Rate:</span>
+                    <strong class="text-dark">&#8377;{{ taxi.per_km_rate|default:'16.00' }}/km <span class="fw-normal">(+&#8377;{{ taxi.base_fare|default:'50' }} base)</span></strong>
                   </div>
                   <div class="d-flex justify-content-between small text-muted mt-1">
                     <span>Estimated Duration:</span>
@@ -720,8 +778,8 @@
               <div class="pt-3 border-top mt-1">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <div>
-                    <span class="text-muted small d-block" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Guaranteed Upfront Fare</span>
-                    <span class="fs-4 fw-extrabold text-success">&#8377;{{ taxi.calculated_fare|default:taxi.price }}</span>
+                    <span class="text-muted small d-block" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Upfront Fare ({{ taxi.calculated_distance|default:route_distance }} km)</span>
+                    <span class="fs-4 fw-extrabold text-dark">&#8377;{{ taxi.calculated_fare|default:taxi.price }}</span>
                   </div>
                   <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 rounded-pill small fw-bold">Available</span>
                 </div>
@@ -744,7 +802,21 @@
               </div>
             </div>
           </div>
+          {% empty %}
+          <div class="col-12">
+            <div class="text-center py-5 border rounded-4 bg-light">
+              <h5 class="fw-bold text-dark mb-1">No Available Drivers Right Now</h5>
+              <p class="text-muted small mb-0">All nearby drivers are currently offline or serving another passenger. Please try again shortly.</p>
+            </div>
+          </div>
           {% endfor %}
+          <div class="col-12 d-none" id="filteredEmptyState">
+            <div class="text-center py-5 border rounded-4 bg-light">
+              <h5 class="fw-bold text-dark mb-1">No Vehicles in This Class Available</h5>
+              <p class="text-muted small mb-3">Try selecting <strong>All</strong> or another vehicle class above.</p>
+              <button type="button" class="btn btn-sm btn-dark rounded-pill px-4 fw-bold" onclick="filterSearchVehicles('ALL', document.querySelector('.vehicle-filter-btn'))">Show All Available Cabs</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1475,6 +1547,8 @@
   <!-- Leaflet OpenStreetMap Engine -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Real-Time Auto-Suggestions & Routing Script -->
+  <!-- Razorpay Official Checkout.js -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <!-- Real-Time Leaflet & Routing Controller (Cache Buster) -->
   <script src="{% static 'js/realtime_map.js' %}?v=20261130_fix"></script>
 
@@ -1670,18 +1744,71 @@
       const spinner = document.getElementById('rzpBtnSpinner');
       const text = document.getElementById('rzpBtnText');
       if (spinner) spinner.style.display = 'inline-block';
-      if (text) text.textContent = 'Processing Payment Authorization...';
+      if (text) text.textContent = 'Creating Razorpay Test Order...';
 
-      setTimeout(() => {
-        const demoPaymentId = 'pay_demo_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-        submitPaymentForm('Online Payment (Razorpay - Demo)', demoPaymentId);
-      }, 1200);
+      const formData = new FormData();
+      formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+      fetch(`/user/booking/${activeBookingId}/create-razorpay-order/`, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+      })
+      .then(res => res.json())
+      .then(order => {
+        if (!order.success) {
+          if (spinner) spinner.style.display = 'none';
+          if (text) text.textContent = `Pay ₹${activeBookingFare} Securely`;
+          alert('Razorpay order error: ' + (order.error || 'Could not create order'));
+          return;
+        }
+
+        const rzpModal = bootstrap.Modal.getInstance(document.getElementById('razorpayDemoModal'));
+        if (rzpModal) rzpModal.hide();
+
+        const options = {
+          key: order.key_id,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'CabZy Mobility',
+          description: `Ride #BK-${order.booking_id} Fare Settlement`,
+          order_id: order.order_id,
+          handler: function (response) {
+            submitPaymentForm('Online (Razorpay Test)', response.razorpay_payment_id, response);
+          },
+          prefill: {
+            name: order.customer_name,
+            email: order.customer_email,
+            contact: order.customer_mobile
+          },
+          theme: { color: '#D96B43' },
+          modal: {
+            ondismiss: function () {
+              if (spinner) spinner.style.display = 'none';
+              if (text) text.textContent = `Pay ₹${activeBookingFare} Securely`;
+            }
+          }
+        };
+        const rzp = new Razorpay(options);
+        rzp.open();
+      })
+      .catch(err => {
+        if (spinner) spinner.style.display = 'none';
+        if (text) text.textContent = `Pay ₹${activeBookingFare} Securely`;
+        console.error('Razorpay order error:', err);
+        alert('Network error creating Razorpay order.');
+      });
     }
 
-    function submitPaymentForm(method, paymentId) {
+    function submitPaymentForm(method, paymentId, rzpResponse) {
       const formData = new FormData();
       formData.append('payment_method', method);
-      formData.append('payment_id', paymentId);
+      formData.append('payment_id', paymentId || '');
+      if (rzpResponse) {
+        formData.append('razorpay_order_id', rzpResponse.razorpay_order_id || '');
+        formData.append('razorpay_payment_id', rzpResponse.razorpay_payment_id || '');
+        formData.append('razorpay_signature', rzpResponse.razorpay_signature || '');
+      }
       formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
       fetch(`/user/booking/${activeBookingId}/pay/`, {
@@ -1727,6 +1854,67 @@
         }
       })
       .catch(err => console.error('Simulate error:', err));
+    }
+
+    // Open Vehicle Choice Filter & Sorting on Search Results
+    function filterSearchVehicles(vehicleType, btnEl) {
+      document.querySelectorAll('.vehicle-filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.style.background = '#FFFFFF';
+        btn.style.color = '#000000';
+        btn.style.borderColor = 'rgba(0,0,0,0.18)';
+      });
+      if (btnEl) {
+        btnEl.classList.add('active');
+        btnEl.style.background = '#000000';
+        btnEl.style.color = '#FFFFFF';
+        btnEl.style.borderColor = '#000000';
+      }
+
+      const cards = document.querySelectorAll('#searchResultsGrid .taxi-result-col');
+      let visibleCount = 0;
+      cards.forEach(card => {
+        const cardType = (card.getAttribute('data-vehicle-type') || '').toUpperCase();
+        if (vehicleType === 'ALL' || cardType === vehicleType) {
+          card.style.display = '';
+          visibleCount += 1;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      const countBadge = document.getElementById('visibleResultsCountBadge');
+      if (countBadge) {
+        countBadge.textContent = `${visibleCount} Available Cabs Matched`;
+      }
+      const emptyState = document.getElementById('filteredEmptyState');
+      if (emptyState) {
+        if (cards.length > 0 && visibleCount === 0) {
+          emptyState.classList.remove('d-none');
+        } else {
+          emptyState.classList.add('d-none');
+        }
+      }
+    }
+
+    function sortSearchVehicles(sortMode) {
+      const grid = document.getElementById('searchResultsGrid');
+      if (!grid) return;
+      const cards = Array.from(grid.querySelectorAll('.taxi-result-col'));
+      const emptyState = document.getElementById('filteredEmptyState');
+
+      cards.sort((a, b) => {
+        const fareA = parseFloat(a.getAttribute('data-fare') || '0');
+        const fareB = parseFloat(b.getAttribute('data-fare') || '0');
+        const etaA = parseInt(a.getAttribute('data-eta') || '99', 10);
+        const etaB = parseInt(b.getAttribute('data-eta') || '99', 10);
+        if (sortMode === 'fare_desc') return fareB - fareA;
+        if (sortMode === 'eta_asc') return etaA - etaB;
+        return fareA - fareB;
+      });
+
+      cards.forEach(card => grid.appendChild(card));
+      if (emptyState) grid.appendChild(emptyState);
     }
 
     // Initialize polling if active ride exists

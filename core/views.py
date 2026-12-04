@@ -1,10 +1,14 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import AdminUser
 import random
-from admin_users.models import Driver, Booking
+from admin_users.models import Driver, Booking, User, Taxi, DriverProfileChangeRequest
 from django.db.models import Q
 from django.contrib import messages
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import JsonResponse
+from django.utils import timezone
+from datetime import timedelta
+import json
 
 def admin_register(request):
     if request.method == 'POST':
@@ -223,6 +227,100 @@ def admin_reset_password(request):
     return render(request, 'admin_pages/reset_password.html')
 
 
+def _build_admin_dashboard_metrics():
+    """Computes real-time KPIs and multi-chart datasets for the Admin Dashboard."""
+    all_drivers = Driver.objects.all()
+    all_bookings = Booking.objects.select_related('user', 'taxi', 'taxi__driver').all().order_by('-created_at', '-id')
+    all_taxis = Taxi.objects.all()
+
+    total_drivers = all_drivers.count()
+    drivers_available = all_drivers.filter(status='AVAILABLE').count()
+    drivers_on_trip = all_drivers.filter(status='ON_TRIP').count()
+    drivers_offline = all_drivers.filter(status='OFFLINE').count()
+
+    total_users = User.objects.count()
+    total_booking = all_bookings.count()
+    pending_bookings = all_bookings.filter(status__iexact='Pending').count()
+    active_bookings = all_bookings.filter(
+        Q(status__iexact='Approved') | Q(status__iexact='Confirmed') |
+        Q(status__iexact='Picked Up') | Q(status__iexact='On Trip') |
+        Q(status__iexact='Dropped Off') | Q(status__iexact='Awaiting Payment')
+    ).count()
+    completed_qs = all_bookings.filter(status__iexact='Completed')
+    completed_bookings = completed_qs.count()
+    rejected_bookings = all_bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).count()
+
+    total_revenu = round(sum(float(b.get_fare()) for b in completed_qs), 2)
+    pending_approvals = DriverProfileChangeRequest.objects.filter(status='PENDING').count()
+
+    # 1. 7-Day Revenue & Bookings Trend (Bar + Line)
+    today = timezone.localdate()
+    trend_labels = []
+    trend_revenue = []
+    trend_bookings = []
+    all_bookings_list = list(all_bookings)
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        day_all = [b for b in all_bookings_list if timezone.localtime(b.date).date() == day]
+        day_paid = [b for b in day_all if b.status.lower() == 'completed']
+        trend_labels.append(day.strftime("%d %b"))
+        trend_bookings.append(len(day_all))
+        trend_revenue.append(round(sum(float(b.get_fare()) for b in day_paid), 2))
+
+    # 2. Vehicle Class Distribution (Horizontal Bar)
+    vehicle_labels = ['Sedan', 'SUV', 'Hatchback', 'Premium']
+    vehicle_counts = [
+        all_taxis.filter(type__iexact='SEDAN').count(),
+        all_taxis.filter(type__iexact='SUV').count(),
+        all_taxis.filter(type__iexact='HATCHBACK').count(),
+        all_taxis.filter(type__iexact='PREMIUM').count(),
+    ]
+
+    # 3. Payment Mode Split (Pie)
+    online_paid = sum(1 for b in all_bookings_list if 'online' in (b.payment_method or '').lower() or 'razorpay' in (b.payment_method or '').lower())
+    cod_paid = sum(1 for b in all_bookings_list if 'cash' in (b.payment_method or '').lower() or 'cod' in (b.payment_method or '').lower())
+    unpaid_count = max(0, total_booking - online_paid - cod_paid)
+
+    # 4. Live Feed (latest 6 bookings)
+    live_feed = [
+        {
+            'id': b.id,
+            'user_name': b.user.name if b.user else 'Passenger',
+            'driver_name': b.taxi.driver.name if b.taxi and b.taxi.driver else 'Unassigned',
+            'taxi_number': b.taxi.number if b.taxi else '-',
+            'pickup': b.get_pickup(),
+            'destination': b.get_destination(),
+            'fare': str(b.get_fare()),
+            'status': b.status,
+            'time': timezone.localtime(b.created_at).strftime("%d %b, %I:%M %p"),
+        }
+        for b in all_bookings_list[:6]
+    ]
+
+    return {
+        'total_drivers': total_drivers,
+        'drivers_available': drivers_available,
+        'drivers_on_trip': drivers_on_trip,
+        'drivers_offline': drivers_offline,
+        'total_users': total_users,
+        'total_booking': total_booking,
+        'pending_bookings': pending_bookings,
+        'active_bookings': active_bookings,
+        'completed_bookings': completed_bookings,
+        'rejected_bookings': rejected_bookings,
+        'total_revenu': total_revenu,
+        'pending_approvals': pending_approvals,
+        'trend_labels': trend_labels,
+        'trend_revenue': trend_revenue,
+        'trend_bookings': trend_bookings,
+        'status_counts': [pending_bookings, active_bookings, completed_bookings, rejected_bookings],
+        'vehicle_labels': vehicle_labels,
+        'vehicle_counts': vehicle_counts,
+        'payment_counts': [online_paid, cod_paid, unpaid_count],
+        'live_feed': live_feed,
+    }
+
+
 def admin_dashboard(request):
     if not request.session.get('admin_user_id'):
         messages.warning(request, 'Please sign in to access the admin dashboard.')
@@ -235,11 +333,30 @@ def admin_dashboard(request):
         return redirect('admin_login')
 
     recent_drivers = Driver.objects.all().order_by('-created_at', '-id')[:5]
+    metrics = _build_admin_dashboard_metrics()
 
     return render(request, 'admin_pages/dashboard.html', {
         'admin_user': admin_user,
         'recent_drivers': recent_drivers,
+        'drivers': recent_drivers,
+        'admin_full_name': request.session.get('admin_full_name', admin_user.full_name),
+        **metrics,
+        'trend_labels_json': json.dumps(metrics['trend_labels']),
+        'trend_revenue_json': json.dumps(metrics['trend_revenue']),
+        'trend_bookings_json': json.dumps(metrics['trend_bookings']),
+        'status_counts_json': json.dumps(metrics['status_counts']),
+        'vehicle_labels_json': json.dumps(metrics['vehicle_labels']),
+        'vehicle_counts_json': json.dumps(metrics['vehicle_counts']),
+        'payment_counts_json': json.dumps(metrics['payment_counts']),
     })
+
+
+def admin_dashboard_live_stats(request):
+    """Real-time JSON endpoint for live Admin Dashboard KPIs, 4 chart types, and dispatch feed."""
+    if not request.session.get('admin_user_id'):
+        return JsonResponse({'success': False, 'error': 'Unauthorized'}, status=401)
+    metrics = _build_admin_dashboard_metrics()
+    return JsonResponse({'success': True, **metrics})
 
 
 def admin_bookings(request, status_filter=None):

@@ -360,11 +360,55 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-3 mt-3">
+                    <!-- Circular Notification Icon for Available Rider Requests -->
+                    <div class="dropdown">
+                        <button class="btn position-relative rounded-circle d-flex align-items-center justify-content-center shadow-sm bg-white border" style="width: 42px; height: 42px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Pending Rider Requests">
+                            <i class="bi bi-bell-fill fs-5" style="color: #000000;"></i>
+                            <span id="driverNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill fw-bold" style="background-color: #D96B43; color: #FFFFFF; font-size: 0.68rem;">
+                                {{ pending_count }}
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg border rounded-4 p-0 overflow-hidden" style="min-width: 320px; max-width: 370px;">
+                            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="background: #000000; color: #FFFFFF;">
+                                <span class="small fw-bold">Rider Requests Available</span>
+                                <span id="driverNotifCountPill" class="badge rounded-pill" style="background: #D96B43; color: #FFFFFF;">{{ pending_count }} Pending</span>
+                            </div>
+                            <div id="driverNotifList" style="max-height: 290px; overflow-y: auto;">
+                                {% for req in pending_requests %}
+                                <div class="p-3 border-bottom bg-white">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold small text-dark">#BK-{{ req.id }} &bull; {{ req.user.name }}</span>
+                                        <span class="fw-extrabold small" style="color: #D96B43;">&#8377;{{ req.get_fare }}</span>
+                                    </div>
+                                    <div class="text-muted small text-truncate" style="font-size: 0.72rem;">{{ req.get_pickup }} &rarr; {{ req.get_destination }}</div>
+                                    {% if not active_driver_ride %}
+                                    <form method="post" action="{% url 'driver-dashboard' %}" class="mt-2 d-flex gap-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="booking_id" value="{{ req.id }}">
+                                        <input type="hidden" name="action" value="accept">
+                                        <input type="hidden" name="driver_response" value="accept">
+                                        <button type="submit" class="btn btn-sm text-white fw-bold rounded-pill px-3 py-1 flex-fill" style="background: #D96B43; font-size: 0.72rem;">Accept Ride</button>
+                                    </form>
+                                    {% else %}
+                                    <div class="text-muted small mt-1" style="font-size: 0.68rem;">Finish active ride #BK-{{ active_driver_ride.id }} first</div>
+                                    {% endif %}
+                                </div>
+                                {% empty %}
+                                <div class="p-4 text-center text-muted small">No pending rider requests right now.</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Driver Profile Capsule -->
                     <a href="{% url 'driver-profile' %}" class="d-flex align-items-center gap-2 text-decoration-none bg-white py-1 px-2 pe-3 rounded-pill border shadow-sm">
+                        {% if driver_obj.profile_image %}
+                        <img src="{{ driver_obj.profile_image.url }}" alt="{{ driver_obj.name }}" class="rounded-circle object-fit-cover" style="width: 34px; height: 34px;">
+                        {% else %}
                         <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 34px; height: 34px; font-size: 0.85rem;">
                             {{ driver_obj.name|default:'D'|slice:":1" }}
                         </div>
+                        {% endif %}
                         <div class="text-start d-none d-md-block">
                             <div class="fw-extrabold text-dark small line-height-1 mb-0">{{ driver_obj.name }}</div>
                             <span class="text-muted" style="font-size: 0.68rem;">DL: {{ driver_obj.license_number }}</span>
@@ -508,8 +552,11 @@
                                 <h2 class="fs-5 fw-extrabold m-0">Live City Route &amp; Base Positioning</h2>
                             </div>
                             <div class="d-flex align-items-center gap-2">
+                                <button type="button" id="driverLocateBtn" class="btn btn-sm btn-outline-dark rounded-pill px-3 py-1 fw-bold" style="font-size: 0.72rem;" title="Use My Live GPS Location">
+                                    <i class="bi bi-crosshair me-1"></i> Live GPS
+                                </button>
                                 <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 rounded-pill small fw-bold">
-                                    <i class="bi bi-wifi"></i> GPS 5G Sync
+                                    <i class="bi bi-wifi"></i> Real-Time Sync
                                 </span>
                             </div>
                         </div>
@@ -519,27 +566,33 @@
                                 <div id="driverRadarMap"></div>
                                 <div class="radar-status-badge">
                                     <span class="live-beacon beacon-online"></span>
-                                    <span>Base: {{ primary_taxi.source|default:'Central Station Gate 2' }}</span>
+                                    <span id="radarStatusLabel">
+                                        {% if active_driver_ride %}
+                                            Active #BK-{{ active_driver_ride.id }} &bull; Pickup: {{ active_driver_ride.get_pickup|truncatechars:26 }}
+                                        {% else %}
+                                            Base: {{ primary_taxi.source|default:'Central Station Gate 2' }}
+                                        {% endif %}
+                                    </span>
                                 </div>
                             </div>
 
                             <div class="row g-2 mt-3 text-center">
                                 <div class="col-4">
                                     <div class="p-2 rounded-3 bg-light border">
-                                        <span class="text-muted d-block small" style="font-size: 0.68rem; text-transform: uppercase;">Route Hub</span>
-                                        <strong class="text-dark small text-truncate d-block">{{ primary_taxi.source|default:'Central Hub' }}</strong>
+                                        <span class="text-muted d-block small" style="font-size: 0.68rem; text-transform: uppercase;">{% if active_driver_ride %}Active Pickup{% else %}Route Hub{% endif %}</span>
+                                        <strong id="radarPickupBox" class="text-dark small text-truncate d-block">{% if active_driver_ride %}{{ active_driver_ride.get_pickup }}{% else %}{{ primary_taxi.source|default:'Central Hub' }}{% endif %}</strong>
                                     </div>
                                 </div>
                                 <div class="col-4">
                                     <div class="p-2 rounded-3 bg-light border">
                                         <span class="text-muted d-block small" style="font-size: 0.68rem; text-transform: uppercase;">Destination Zone</span>
-                                        <strong class="text-dark small text-truncate d-block">{{ primary_taxi.destination|default:'Airport Corridor' }}</strong>
+                                        <strong id="radarDestBox" class="text-dark small text-truncate d-block">{% if active_driver_ride %}{{ active_driver_ride.get_destination }}{% else %}{{ primary_taxi.destination|default:'Airport Corridor' }}{% endif %}</strong>
                                     </div>
                                 </div>
                                 <div class="col-4">
                                     <div class="p-2 rounded-3 bg-light border">
-                                        <span class="text-muted d-block small" style="font-size: 0.68rem; text-transform: uppercase;">Standard Tariff</span>
-                                        <strong class="text-success small d-block">&#8377; {{ primary_taxi.price|default:'120' }} / trip</strong>
+                                        <span class="text-muted d-block small" style="font-size: 0.68rem; text-transform: uppercase;">{% if active_driver_ride %}Active Fare{% else %}Standard Tariff{% endif %}</span>
+                                        <strong id="radarFareBox" class="text-dark small d-block">&#8377; {% if active_driver_ride %}{{ active_driver_ride.get_fare }}{% else %}{{ primary_taxi.price|default:'120' }} / trip{% endif %}</strong>
                                     </div>
                                 </div>
                             </div>
@@ -642,7 +695,7 @@
                     {% if bookings %}
                         <div id="rosterListContainer">
                             {% for b in bookings %}
-                            <div class="roster-card" data-status="{{ b.status|lower }}">
+                            <div class="roster-card" data-status="{{ b.status|lower }}" {% if active_driver_ride and b.id == active_driver_ride.id %}style="border: 2px solid #D96B43 !important;"{% endif %}>
                                 <div class="row g-3 align-items-center">
                                     
                                     <!-- 1. Ref & Status -->
@@ -723,6 +776,13 @@
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end animated-dropdown-menu">
                                                     {% if b.status|lower == 'pending' %}
+                                                        {% if active_driver_ride %}
+                                                        <li>
+                                                            <span class="dropdown-item text-muted small disabled" title="Finish or cancel active ride #BK-{{ active_driver_ride.id }} first">
+                                                                Active Ride #BK-{{ active_driver_ride.id }} in Progress
+                                                            </span>
+                                                        </li>
+                                                        {% else %}
                                                         <li>
                                                             <form method="post" action="{% url 'driver-dashboard' %}">
                                                                 {% csrf_token %}
@@ -734,6 +794,7 @@
                                                                 </button>
                                                             </form>
                                                         </li>
+                                                        {% endif %}
                                                         <li>
                                                             <form method="post" action="{% url 'driver-dashboard' %}" onsubmit="return confirm('Are you sure you want to reject this ride request?');">
                                                                 {% csrf_token %}
@@ -828,7 +889,7 @@
                                             <div class="modal-body p-4 text-center">
                                                 <p class="text-muted small mb-3">Ask passenger <strong>{{ b.user.name }}</strong> for their 4-digit Ride PIN (OTP):</p>
                                                 <div class="d-flex justify-content-center mb-3">
-                                                    <input type="text" name="otp" maxlength="6" class="form-control form-control-lg text-center fw-bold rounded-3" placeholder="••••" style="width: 160px; font-family: monospace; letter-spacing: 6px; font-size: 1.5rem; color: #000000; border: 2px solid #D96B43;" required autofocus>
+                                                    <input type="text" name="otp" maxlength="6" autocomplete="off" inputmode="numeric" class="form-control form-control-lg text-center fw-bold rounded-3" placeholder="••••" style="width: 160px; font-family: monospace; letter-spacing: 6px; font-size: 1.5rem; color: #000000; border: 2px solid #D96B43;" required autofocus>
                                                 </div>
                                                 <div class="text-muted small" style="font-size: 0.75rem;">Entering correct PIN confirms pickup and updates ride status to On Trip.</div>
                                             </div>
@@ -860,12 +921,82 @@
                 </div>
             </div>
 
+            <!-- 5. ANALYTICS GRAPHS & REAL-TIME RIDER REVIEWS -->
+            <div class="row g-4 mb-4">
+                <!-- 7-Day Earnings & Rides Chart -->
+                <div class="col-lg-8">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <span class="nest-eyebrow mb-0">Earnings &amp; Trips Graph</span>
+                                <h3 class="fs-5 fw-extrabold m-0 text-dark">7-Day Performance Overview</h3>
+                            </div>
+                            <a href="{% url 'driver-payments' %}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold">View Payments Ledger</a>
+                        </div>
+                        <div style="height: 250px;">
+                            <canvas id="driverEarningsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ride Status Breakdown Chart -->
+                <div class="col-lg-4">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="mb-3">
+                            <span class="nest-eyebrow mb-0">Dispatch Mix</span>
+                            <h3 class="fs-5 fw-extrabold m-0 text-dark">Ride Status Chart</h3>
+                        </div>
+                        <div style="height: 250px;" class="d-flex align-items-center justify-content-center">
+                            <canvas id="driverStatusDoughnut"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. REAL-TIME RIDER REVIEWS -->
+            <div class="dashboard-card mb-4 bg-white overflow-hidden">
+                <div class="dashboard-card-header d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white border-bottom">
+                    <div>
+                        <span class="nest-eyebrow mb-0">Passenger Feedback</span>
+                        <h3 class="fs-5 fw-extrabold m-0 text-dark">Latest Rider Reviews</h3>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: #FFF2EC; color: #D96B43; border: 1px solid #D96B43;">
+                            <i class="bi bi-star-fill me-1"></i> {{ avg_rating }} / 5.0 ({{ total_reviews }} reviews)
+                        </span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    {% if driver_reviews %}
+                    <div class="row g-3">
+                        {% for rev in driver_reviews %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 rounded-4 border bg-white h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong class="text-dark small">{{ rev.user.name }}</strong>
+                                    <span class="badge bg-dark text-white font-monospace" style="font-size: 0.72rem;">{{ rev.rating }} &#9733;</span>
+                                </div>
+                                <p class="text-muted small mb-2">{% if rev.comment %}{{ rev.comment }}{% else %}Smooth and punctual ride!{% endif %}</p>
+                                <div class="text-muted font-monospace" style="font-size: 0.68rem;">#BK-{{ rev.booking_id }} &bull; {{ rev.created_at|date:"d M Y" }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted small">
+                        No rider reviews yet. Completed rides will display passenger ratings and feedback here in real time.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
         </div>
     </main>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Leaflet Map JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
@@ -874,6 +1005,149 @@
   function submitDutyStatus(status) {
     document.getElementById('dutyStatusInput').value = status;
     document.getElementById('dutyStatusForm').submit();
+  }
+
+  let driverEarningsChartInstance = null;
+  let driverStatusDoughnutInstance = null;
+  let lastKnownPendingCount = {{ pending_count }};
+  let driverHasActiveRide = {% if active_driver_ride %}true{% else %}false{% endif %};
+
+  // Initialize Driver Dashboard Charts
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof Chart === 'undefined') return;
+
+    const earnCanvas = document.getElementById('driverEarningsChart');
+    if (earnCanvas) {
+      driverEarningsChartInstance = new Chart(earnCanvas, {
+        type: 'bar',
+        data: {
+          labels: {{ chart_labels_json|safe }},
+          datasets: [
+            {
+              label: 'Earnings (₹)',
+              data: {{ chart_earnings_json|safe }},
+              backgroundColor: '#D96B43',
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Completed Rides',
+              data: {{ chart_rides_json|safe }},
+              type: 'line',
+              borderColor: '#000000',
+              backgroundColor: '#000000',
+              tension: 0.35,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(0,0,0,0.05)' } },
+            y1: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { stepSize: 1 } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    const statusCanvas = document.getElementById('driverStatusDoughnut');
+    if (statusCanvas) {
+      driverStatusDoughnutInstance = new Chart(statusCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Pending', 'Approved / Active', 'Completed', 'Rejected'],
+          datasets: [{
+            data: [{{ pending_count }}, {{ active_count }}, {{ completed_count }}, {{ rejected_count }}],
+            backgroundColor: ['#D96B43', '#000000', '#16A34A', '#CBD5E1'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // Start real-time polling every 4 seconds for notifications & charts
+    setInterval(pollDriverLiveUpdates, 4000);
+  });
+
+  function showDriverLiveToast(title, msg) {
+    const existing = document.getElementById('driverLiveToast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'driverLiveToast';
+    toast.style.cssText = 'position:fixed;top:80px;right:24px;z-index:1080;background:#FFFFFF;color:#000000;border:2px solid #D96B43;border-radius:16px;padding:1rem 1.25rem;box-shadow:0 16px 36px rgba(217,107,67,0.25);max-width:360px;';
+    toast.innerHTML = `<div class="d-flex justify-content-between align-items-center mb-1"><strong class="small" style="color:#D96B43;">${title}</strong><button type="button" class="btn-close" style="font-size:0.7rem;" onclick="this.closest('#driverLiveToast').remove()"></button></div><div class="small text-dark">${msg}</div>`;
+    document.body.appendChild(toast);
+    setTimeout(() => { if (toast && toast.parentNode) toast.remove(); }, 7000);
+  }
+
+  function pollDriverLiveUpdates() {
+    fetch("{% url 'driver-live-updates' %}", { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.success) return;
+
+        // 1. Update Notification Bell Badge & Dropdown List
+        const badge = document.getElementById('driverNotifBadge');
+        const pill = document.getElementById('driverNotifCountPill');
+        const listEl = document.getElementById('driverNotifList');
+        if (badge) badge.textContent = data.pending_count;
+        if (pill) pill.textContent = `${data.pending_count} Pending`;
+
+        if (data.pending_count > lastKnownPendingCount && data.pending_requests.length > 0) {
+          const newest = data.pending_requests[0];
+          showDriverLiveToast('New Rider Request!', `#BK-${newest.id} from <strong>${newest.user_name}</strong> (₹${newest.fare})`);
+        }
+        lastKnownPendingCount = data.pending_count;
+        driverHasActiveRide = Boolean(data.active_ride);
+
+        if (listEl) {
+          if (data.pending_requests.length === 0) {
+            listEl.innerHTML = '<div class="p-4 text-center text-muted small">No pending rider requests right now.</div>';
+          } else {
+            listEl.innerHTML = data.pending_requests.map(req => `
+              <div class="p-3 border-bottom bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-bold small text-dark">#BK-${req.id} &bull; ${req.user_name}</span>
+                  <span class="fw-extrabold small" style="color: #D96B43;">&#8377;${req.fare}</span>
+                </div>
+                <div class="text-muted small text-truncate" style="font-size: 0.72rem;">${req.pickup} &rarr; ${req.destination}</div>
+                ${!driverHasActiveRide ? `
+                <form method="post" action="{% url 'driver-dashboard' %}" class="mt-2 d-flex gap-2">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                  <input type="hidden" name="booking_id" value="${req.id}">
+                  <input type="hidden" name="action" value="accept">
+                  <input type="hidden" name="driver_response" value="accept">
+                  <button type="submit" class="btn btn-sm text-white fw-bold rounded-pill px-3 py-1 flex-fill" style="background: #D96B43; font-size: 0.72rem;">Accept Ride</button>
+                </form>` : `<div class="text-muted small mt-1" style="font-size: 0.68rem;">Finish active ride #BK-${data.active_ride.id} first</div>`}
+              </div>
+            `).join('');
+          }
+        }
+
+        // 2. Update Charts in Real Time
+        if (driverEarningsChartInstance) {
+          driverEarningsChartInstance.data.labels = data.chart_labels;
+          driverEarningsChartInstance.data.datasets[0].data = data.chart_earnings;
+          driverEarningsChartInstance.data.datasets[1].data = data.chart_rides;
+          driverEarningsChartInstance.update('none');
+        }
+        if (driverStatusDoughnutInstance) {
+          driverStatusDoughnutInstance.data.datasets[0].data = data.status_counts;
+          driverStatusDoughnutInstance.update('none');
+        }
+      })
+      .catch(() => {});
   }
 
   // Roster Filter Chips
@@ -937,10 +1211,20 @@
         }).addTo(map);
       });
 
-      const sourceQuery = "{{ primary_taxi.source|default:'Thaltej, Ahmedabad'|escapejs }}";
-      const destQuery = "{{ primary_taxi.destination|default:'Navrangpura, Ahmedabad'|escapejs }}";
+      const sourceQuery = "{% if active_driver_ride %}{{ active_driver_ride.get_pickup|escapejs }}{% else %}{{ primary_taxi.source|default:'Thaltej, Ahmedabad'|escapejs }}{% endif %}";
+      const destQuery = "{% if active_driver_ride %}{{ active_driver_ride.get_destination|escapejs }}{% else %}{{ primary_taxi.destination|default:'Navrangpura, Ahmedabad'|escapejs }}{% endif %}";
 
       async function geocodeLocation(query, defaultFallback) {
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=in`;
+          const nResp = await fetch(nomUrl);
+          if (nResp.ok) {
+            const nData = await nResp.json();
+            if (nData && nData.length > 0) {
+              return { lat: parseFloat(nData[0].lat), lng: parseFloat(nData[0].lon) };
+            }
+          }
+        } catch (e) {}
         try {
           const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`;
           const resp = await fetch(url);
@@ -957,56 +1241,110 @@
         return defaultFallback;
       }
 
+      let liveDriverGpsMarker = null;
+
       async function setupDriverRoute() {
         const pickupCoords = await geocodeLocation(sourceQuery, { lat: defaultLat, lng: defaultLng });
         const dropCoords = await geocodeLocation(destQuery, { lat: defaultLat + 0.025, lng: defaultLng + 0.022 });
 
-        // Radar Pulse Ring around Driver's Base Hub
+        // Radar Pulse Ring around Pickup
         L.circle([pickupCoords.lat, pickupCoords.lng], {
           color: '#16a34a',
           fillColor: '#22c55e',
-          fillOpacity: 0.16,
-          radius: 1800,
+          fillOpacity: 0.14,
+          radius: 1200,
           weight: 2,
           dashArray: '6, 8'
         }).addTo(map);
 
-        // Driver Vehicle Marker (Pickup Base)
+        // Pickup Pin (Green)
+        const pickupIcon = L.divIcon({
+          className: 'custom-pickup-pin',
+          html: `<div style="background: #16A34A; color: #FFF; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; border: 2.5px solid #FFF; box-shadow: 0 3px 10px rgba(0,0,0,0.3);"><i class="bi bi-geo-alt-fill"></i></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+
+        const pickupMarker = L.marker([pickupCoords.lat, pickupCoords.lng], { icon: pickupIcon })
+          .addTo(map)
+          .bindPopup(`<strong>Pickup Location</strong><br><small>${sourceQuery}</small>`)
+          .openPopup();
+
+        // Driver Live GPS Car Marker (initially at pickup corridor, updates live with browser GPS)
         const driverIcon = L.divIcon({
           className: 'custom-driver-pin',
-          html: `<div style="background: #003A40; color: #FFF; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; border: 3px solid #FFF; box-shadow: 0 4px 14px rgba(0,0,0,0.3);"><i class="bi bi-car-front-fill"></i></div>`,
+          html: `<div style="background: #000000; color: #FFF; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; border: 3px solid #D96B43; box-shadow: 0 4px 14px rgba(0,0,0,0.35);"><i class="bi bi-car-front-fill"></i></div>`,
           iconSize: [40, 40],
           iconAnchor: [20, 20]
         });
-
-        const driverMarker = L.marker([pickupCoords.lat, pickupCoords.lng], { icon: driverIcon })
+        liveDriverGpsMarker = L.marker([pickupCoords.lat, pickupCoords.lng], { icon: driverIcon })
           .addTo(map)
-          .bindPopup(`<strong>{{ driver_obj.name }} (You &mdash; Active Base)</strong><br><small><i class="bi bi-geo-alt-fill text-success"></i> ${sourceQuery}</small><br><span class="badge bg-dark mt-1">{{ primary_taxi.number|default:'Active Fleet' }}</span>`)
-          .openPopup();
+          .bindPopup(`<strong>{{ driver_obj.name }} (You &mdash; Live Position)</strong><br><span class="badge bg-dark mt-1">{{ primary_taxi.number|default:'Active Fleet' }}</span>`);
 
         // Destination Marker
         const destIcon = L.divIcon({
           className: 'custom-dest-pin',
-          html: `<div style="background: #D96B43; color: #FFF; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; border: 2.5px solid #FFF; box-shadow: 0 3px 10px rgba(0,0,0,0.25);"><i class="bi bi-geo-alt-fill"></i></div>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16]
+          html: `<div style="background: #D96B43; color: #FFF; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; border: 2.5px solid #FFF; box-shadow: 0 3px 10px rgba(0,0,0,0.25);"><i class="bi bi-pin-map-fill"></i></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
         });
 
         const destMarker = L.marker([dropCoords.lat, dropCoords.lng], { icon: destIcon })
           .addTo(map)
-          .bindPopup(`<strong>Destination Corridor</strong><br><small><i class="bi bi-flag-fill text-danger"></i> ${destQuery}</small>`);
+          .bindPopup(`<strong>Drop-off Destination</strong><br><small>${destQuery}</small>`);
 
-        // Draw Driving Route Polyline
-        const routeLine = L.polyline([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]], {
-          color: '#0284c7',
-          weight: 4,
-          opacity: 0.85,
-          dashArray: '8, 12'
-        }).addTo(map);
+        // Real OSRM Driving Route
+        let routeLayer = null;
+        try {
+          const osrmResp = await fetch(`https://router.project-osrm.org/route/v1/driving/${pickupCoords.lng},${pickupCoords.lat};${dropCoords.lng},${dropCoords.lat}?overview=full&geometries=geojson`);
+          if (osrmResp.ok) {
+            const osrmData = await osrmResp.json();
+            if (osrmData.routes && osrmData.routes.length > 0) {
+              routeLayer = L.geoJSON(osrmData.routes[0].geometry, {
+                style: { color: '#D96B43', weight: 4.5, opacity: 0.9 }
+              }).addTo(map);
+            }
+          }
+        } catch (e) {}
 
-        // Fit map bounds to show full corridor
-        const group = L.featureGroup([driverMarker, destMarker, routeLine]);
+        if (!routeLayer) {
+          routeLayer = L.polyline([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]], {
+            color: '#D96B43',
+            weight: 4,
+            opacity: 0.85,
+            dashArray: '8, 12'
+          }).addTo(map);
+        }
+
+        const group = L.featureGroup([pickupMarker, destMarker, routeLayer]);
         map.fitBounds(group.getBounds().pad(0.25));
+
+        // Watch real-time driver GPS position when permitted by browser
+        if (navigator.geolocation) {
+          navigator.geolocation.watchPosition(
+            (pos) => {
+              if (liveDriverGpsMarker) {
+                liveDriverGpsMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+              }
+            },
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 5000 }
+          );
+        }
+
+        const locateBtn = document.getElementById('driverLocateBtn');
+        if (locateBtn && navigator.geolocation) {
+          locateBtn.addEventListener('click', () => {
+            navigator.geolocation.getCurrentPosition((pos) => {
+              const lat = pos.coords.latitude;
+              const lng = pos.coords.longitude;
+              if (liveDriverGpsMarker) {
+                liveDriverGpsMarker.setLatLng([lat, lng]).openPopup();
+              }
+              map.flyTo([lat, lng], 14);
+            });
+          });
+        }
       }
 
       setupDriverRoute();

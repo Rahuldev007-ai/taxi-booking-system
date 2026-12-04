@@ -1,15 +1,66 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-from admin_users.models import User, Driver, Taxi, Booking
+from admin_users.models import User, Driver, Taxi, Booking, DriverReview, DriverProfileChangeRequest
 from django.utils import timezone
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Case, When, IntegerField, Avg
 from django.contrib import messages
 from django.core.mail import send_mail
 from django.conf import settings
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+import base64
+import hashlib
+import hmac
+import json
+import math
+import urllib.error
+import urllib.parse
+import urllib.request
 # from django.contrib.auth.hashers import check_password
+
+ACTIVE_ACCEPTED_STATUSES = ['Approved', 'Confirmed', 'Picked Up', 'On Trip', 'Dropped Off', 'Awaiting Payment']
+ONGOING_RIDER_STATUSES = ['Pending'] + ACTIVE_ACCEPTED_STATUSES
+
+
+def _driver_active_ride(driver_obj, exclude_booking_id=None):
+    """Returns the driver's currently active accepted ride, if any."""
+    if not driver_obj:
+        return None
+    qs = Booking.objects.filter(
+        taxi__driver=driver_obj,
+        status__in=ACTIVE_ACCEPTED_STATUSES,
+    ).select_related('taxi', 'user').order_by('-created_at', '-id')
+    if exclude_booking_id:
+        qs = qs.exclude(id=exclude_booking_id)
+    return qs.first()
+
+
+def _sync_driver_availability(driver_obj):
+    """Keeps driver.status synced: ON_TRIP while an accepted ride is active, AVAILABLE once freed."""
+    if not driver_obj:
+        return
+    has_active = _driver_active_ride(driver_obj) is not None
+    if has_active:
+        if driver_obj.status != 'ON_TRIP':
+            driver_obj.status = 'ON_TRIP'
+            driver_obj.save()
+    elif driver_obj.status == 'ON_TRIP':
+        driver_obj.status = 'AVAILABLE'
+        driver_obj.save()
+
+
+def _order_driver_bookings_active_first(qs):
+    """Orders driver roster with active accepted rides at the very top, then Pending, then historical."""
+    return qs.annotate(
+        active_priority=Case(
+            When(status__in=ACTIVE_ACCEPTED_STATUSES, then=0),
+            When(status__iexact='Pending', then=1),
+            default=2,
+            output_field=IntegerField(),
+        )
+    ).order_by('active_priority', '-created_at', '-id')
+
 
 def user_register(request):
     if request.method == "POST":
@@ -94,6 +145,10 @@ def user_login(request):
         if not account:
             context['error_message'] = "Email not found."
             return render(request, "pages/login.html", context)
+
+        if driver_obj and not driver_obj.is_active:
+            context['error_message'] = "Your driver partner account is awaiting Admin approval. Please check back once approved."
+            return render(request, "pages/login.html", context)
         
         if account.check_password(password):
             request.session["user_id"] = account.id
@@ -122,30 +177,66 @@ def user_logout(request):
     }
     return render(request,"pages/login.html",context)
 
+def _geocode_place(query):
+    """Best-effort fast geocode via Photon (free OSM geocoder) for server-side distance fallback."""
+    if not query or len(query.strip()) < 2:
+        return None
+    try:
+        url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(query.strip())}&limit=1"
+        req = urllib.request.Request(url, headers={"User-Agent": "CabZy-App/1.0"})
+        with urllib.request.urlopen(req, timeout=2.0) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                features = data.get("features") or []
+                if features:
+                    lon, lat = features[0]["geometry"]["coordinates"]
+                    return float(lat), float(lon)
+    except Exception:
+        return None
+    return None
+
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    r = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    a = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(d_lon / 2) ** 2
+    )
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
 def estimate_trip_details(source, destination):
     """
     Computes realistic distance (in km) and duration (in minutes) between pickup and dropoff.
+    Uses real geocoding + Haversine road factor when locations resolve, with fast local fallbacks.
     """
     s = (source or '').strip().lower()
     d = (destination or '').strip().lower()
 
     if ('navrangpura' in s and 'thaltej' in d) or ('thaltej' in s and 'navrangpura' in d):
-        km = Decimal('7.8')
-        duration = 18
-    elif ('airport' in s and 'bkc' in d) or ('bkc' in s and 'airport' in d):
-        km = Decimal('8.5')
-        duration = 22
-    elif ('bandra' in s and 'cst' in d) or ('cst' in s and 'bandra' in d):
-        km = Decimal('16.4')
-        duration = 38
-    elif 'airport' in s or 'airport' in d:
-        km = Decimal('13.5')
-        duration = 28
-    else:
-        seed = sum(ord(c) for c in (s + ':' + d)) if (s or d) else 42
-        km = Decimal(str(round(4.8 + (seed % 120) / 10.0, 1)))
-        duration = int(km * Decimal('2.2') + 5)
+        return Decimal('7.8'), 18
+    if ('airport' in s and 'bkc' in d) or ('bkc' in s and 'airport' in d):
+        return Decimal('8.5'), 22
+    if ('bandra' in s and 'cst' in d) or ('cst' in s and 'bandra' in d):
+        return Decimal('16.4'), 38
 
+    s_coords = _geocode_place(source)
+    d_coords = _geocode_place(destination)
+    if s_coords and d_coords:
+        straight_km = _haversine_km(s_coords[0], s_coords[1], d_coords[0], d_coords[1])
+        road_km = max(1.5, straight_km * 1.25)
+        km = Decimal(str(round(road_km, 1)))
+        duration = max(5, int(round(road_km * 1.8 + 4)))
+        return km, duration
+
+    if 'airport' in s or 'airport' in d:
+        return Decimal('13.5'), 28
+
+    seed = sum(ord(c) for c in (s + ':' + d)) if (s or d) else 42
+    km = Decimal(str(round(4.8 + (seed % 120) / 10.0, 1)))
+    duration = int(km * Decimal('2.2') + 5)
     return km, duration
 
 def user_dashboard(request):
@@ -170,27 +261,67 @@ def user_dashboard(request):
         if b_obj.status.lower() in ['pending', 'approved', 'confirmed']:
             b_obj.status = 'Cancelled'
             b_obj.save()
-            messages.success(request, f"Booking #BK-{b_obj.id} has been cancelled successfully.")
+            if b_obj.taxi and b_obj.taxi.driver:
+                _sync_driver_availability(b_obj.taxi.driver)
+            messages.success(request, f"Booking #BK-{b_obj.id} has been cancelled successfully. You can now book another ride.")
         else:
             messages.warning(request, f"Booking #BK-{b_obj.id} cannot be cancelled as it is already {b_obj.status}.")
         return redirect('user-dashboard')
 
     source = request.GET.get('source', '').strip()
     destination = request.GET.get('destination', '').strip()
+    distance_param = (request.GET.get('distance_km') or '').strip()
+    duration_param = (request.GET.get('duration_mins') or '').strip()
+    selected_vehicle_type = (request.GET.get('vehicle_type') or '').strip().upper()
 
     searched = False
     matching_taxis = []
     route_distance = Decimal('0.0')
     route_duration = 0
+    vehicle_counts = {'ALL': 0, 'HATCHBACK': 0, 'SEDAN': 0, 'SUV': 0, 'PREMIUM': 0}
 
     if source or destination:
         searched = True
-        route_distance, route_duration = estimate_trip_details(source, destination)
+        used_map_distance = False
+        if distance_param:
+            try:
+                parsed_km = Decimal(distance_param)
+                if parsed_km > 0:
+                    route_distance = round(parsed_km, 1)
+                    used_map_distance = True
+            except Exception:
+                pass
 
-        # Retrieve available fleet
-        available_taxis = list(Taxi.objects.filter(availability=True).select_related('driver').order_by('price'))
+        if used_map_distance:
+            try:
+                route_duration = max(2, int(duration_param)) if duration_param else max(5, int(route_distance * Decimal('1.8') + 4))
+            except Exception:
+                route_duration = max(5, int(route_distance * Decimal('1.8') + 4))
+        else:
+            route_distance, route_duration = estimate_trip_details(source, destination)
 
-        # Per-vehicle rates & proximities
+        # Exclude drivers who are offline, on-trip, inactive, or currently assigned to another active rider
+        busy_driver_ids = Booking.objects.filter(
+            Q(status__iexact='Approved') |
+            Q(status__iexact='Confirmed') |
+            Q(status__iexact='Picked Up') |
+            Q(status__iexact='On Trip') |
+            Q(status__iexact='Dropped Off') |
+            Q(status__iexact='Awaiting Payment')
+        ).values_list('taxi__driver_id', flat=True).distinct()
+
+        available_taxis = list(
+            Taxi.objects.filter(
+                availability=True,
+                driver__is_active=True,
+                driver__status='AVAILABLE',
+            )
+            .exclude(driver_id__in=busy_driver_ids)
+            .select_related('driver')
+            .order_by('price')
+        )
+
+        # Per-vehicle per-km rates & base fares
         class_rates = {
             'HATCHBACK': {'rate': Decimal('12.00'), 'base': Decimal('35.00'), 'eta': 3, 'dist': '0.8 km', 'class_name': 'Eco Mini Hatchback'},
             'SEDAN': {'rate': Decimal('16.00'), 'base': Decimal('50.00'), 'eta': 4, 'dist': '1.2 km', 'class_name': 'Executive Sedan'},
@@ -198,19 +329,31 @@ def user_dashboard(request):
             'PREMIUM': {'rate': Decimal('28.00'), 'base': Decimal('110.00'), 'eta': 7, 'dist': '2.4 km', 'class_name': 'First Class Luxury'},
         }
 
-        matching_taxis = available_taxis
-        for idx, taxi in enumerate(matching_taxis):
+        for idx, taxi in enumerate(available_taxis):
             taxi_type = (taxi.type or 'SEDAN').upper()
             rate_info = class_rates.get(taxi_type, class_rates['SEDAN'])
             calc_fare = rate_info['base'] + (rate_info['rate'] * route_distance)
             taxi.calculated_distance = route_distance
             taxi.calculated_duration = route_duration
+            taxi.per_km_rate = rate_info['rate']
+            taxi.base_fare = rate_info['base']
             taxi.calculated_fare = round(calc_fare, 2)
+            taxi.is_long_distance = route_distance >= Decimal('50.0')
             taxi.driver_eta = f"{rate_info['eta'] + (idx % 2)} mins"
             taxi.driver_distance = f"{rate_info['dist']} away"
             taxi.vehicle_class_name = rate_info['class_name']
             taxi.pickup_query = source
             taxi.dest_query = destination
+            if taxi_type in vehicle_counts:
+                vehicle_counts[taxi_type] += 1
+
+        available_taxis.sort(key=lambda t: t.calculated_fare)
+        vehicle_counts['ALL'] = len(available_taxis)
+
+        if selected_vehicle_type and selected_vehicle_type in ['HATCHBACK', 'SEDAN', 'SUV', 'PREMIUM']:
+            matching_taxis = [t for t in available_taxis if (t.type or '').upper() == selected_vehicle_type]
+        else:
+            matching_taxis = available_taxis
 
     # Dynamic statistics & metrics for client site (no static mockup text/values)
     user_bookings_count = user_bookings.count()
@@ -295,6 +438,9 @@ def user_dashboard(request):
         "searched": searched,
         "matching_taxis": matching_taxis,
         "total_matches": len(matching_taxis) if searched else 0,
+        "vehicle_counts": vehicle_counts,
+        "selected_vehicle_type": selected_vehicle_type,
+        "is_long_distance": route_distance >= Decimal('50.0') if searched else False,
         "route_distance": route_distance,
         "route_duration": route_duration,
         "active_ride": active_ride,
@@ -403,7 +549,9 @@ def booking_history(request):
         if b_obj.status.lower() in ['pending', 'approved', 'confirmed']:
             b_obj.status = 'Cancelled'
             b_obj.save()
-            messages.success(request, f"Booking #BK-{b_obj.id} has been cancelled successfully.")
+            if b_obj.taxi and b_obj.taxi.driver:
+                _sync_driver_availability(b_obj.taxi.driver)
+            messages.success(request, f"Booking #BK-{b_obj.id} has been cancelled successfully. You can now book another ride.")
         else:
             messages.warning(request, f"Booking #BK-{b_obj.id} cannot be cancelled as it is already {b_obj.status}.")
         return redirect('booking-history')
@@ -463,6 +611,8 @@ def cancel_booking(request, booking_id):
     if booking_obj.status.lower() in ['pending', 'approved', 'confirmed']:
         booking_obj.status = 'Cancelled'
         booking_obj.save()
+        if booking_obj.taxi and booking_obj.taxi.driver:
+            _sync_driver_availability(booking_obj.taxi.driver)
         messages.success(request, f"Booking #BK-{booking_obj.id} has been cancelled successfully.")
     elif booking_obj.status.lower() == 'cancelled':
         messages.info(request, f"Booking #BK-{booking_obj.id} is already cancelled.")
@@ -498,12 +648,19 @@ def driver_dashboard(request):
         action = request.POST.get("driver_response") or request.POST.get("response") or request.POST.get("action")
         if booking_id and action:
             booking = get_object_or_404(Booking, id=booking_id, taxi__driver=driver_obj)
+            action_clean = str(action).strip().lower()
+            if action_clean in ["confirm", "accept", "approve", "approved"]:
+                existing_active = _driver_active_ride(driver_obj, exclude_booking_id=booking.id)
+                if existing_active:
+                    messages.error(request, f"Cannot accept #BK-{booking.id}. You already have an active ride (#BK-{existing_active.id}). Complete it or wait for rider cancellation first.")
+                    return redirect('driver-dashboard')
             booking.update_status_based_on_driver_response(action)
-            if action in ["confirm", "accept", "approve", "approved"]:
+            _sync_driver_availability(driver_obj)
+            if action_clean in ["confirm", "accept", "approve", "approved"]:
                 messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to {booking.status}. Safe driving!")
-            elif action in ["complete", "completed"]:
+            elif action_clean in ["complete", "completed"]:
                 messages.success(request, f"Ride #BK-{booking.id} completed successfully! Fare recorded in wallet.")
-            elif action in ["cancel", "reject", "decline", "rejected"]:
+            elif action_clean in ["cancel", "reject", "decline", "rejected"]:
                 messages.warning(request, f"Ride #BK-{booking.id} has been marked as {booking.status}.")
             return redirect('driver-dashboard')
 
@@ -511,8 +668,11 @@ def driver_dashboard(request):
     assigned_taxis = Taxi.objects.filter(driver=driver_obj)
     primary_taxi = assigned_taxis.first()
 
-    # Fetch real bookings assigned to this driver's taxi
-    assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at', '-id')
+    # Fetch real bookings assigned to this driver's taxi, with accepted/active rides at the top
+    assigned_bookings = _order_driver_bookings_active_first(
+        Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user')
+    )
+    active_driver_ride = _driver_active_ride(driver_obj)
 
     # Task 62: Filter bookings with 'Pending' status and other states
     status_filter = request.GET.get('status', '').strip().lower()
@@ -534,12 +694,35 @@ def driver_dashboard(request):
     cancelled_count = rejected_count
     completed_count = assigned_bookings.filter(status__iexact='Completed').count()
 
-    # Calculate earnings from completed & confirmed trips
-    completed_earnings = sum(float(b.taxi.price) for b in assigned_bookings.filter(status__iexact='Completed'))
-    if completed_earnings == 0:
-        today_earnings = 3250
-    else:
-        today_earnings = int(completed_earnings)
+    # Calculate earnings from completed trips
+    completed_qs = assigned_bookings.filter(status__iexact='Completed')
+    completed_earnings = sum(float(b.get_fare()) for b in completed_qs)
+    today_earnings = int(completed_earnings)
+
+    # 7-day chart data for Driver Dashboard
+    today = timezone.localdate()
+    chart_labels = []
+    chart_earnings = []
+    chart_rides = []
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        day_bookings = [b for b in completed_qs if timezone.localtime(b.date).date() == day]
+        chart_labels.append(day.strftime("%d %b"))
+        chart_earnings.append(round(sum(float(b.get_fare()) for b in day_bookings), 2))
+        chart_rides.append(len(day_bookings))
+
+    # Pending rider requests for the circular notification icon
+    pending_requests = list(assigned_bookings.filter(status__iexact='Pending')[:10])
+
+    # Real-time rider reviews (latest first)
+    driver_reviews = list(
+        DriverReview.objects.filter(driver=driver_obj)
+        .select_related('user', 'booking')
+        .order_by('-created_at', '-id')[:6]
+    )
+    rating_agg = DriverReview.objects.filter(driver=driver_obj).aggregate(avg=Avg('rating'))
+    avg_rating = round(float(rating_agg['avg']), 1) if rating_agg['avg'] else 5.0
+    total_reviews = DriverReview.objects.filter(driver=driver_obj).count()
 
     return render(request, "pages/driver_dashboard.html", {
         "driver_obj": driver_obj,
@@ -552,11 +735,17 @@ def driver_dashboard(request):
         "approved_count": approved_count,
         "rejected_count": rejected_count,
         "cancelled_count": cancelled_count,
-        "approved_count": approved_count,
-        "rejected_count": rejected_count,
         "status_filter": status_filter,
         "completed_count": completed_count,
         "today_earnings": today_earnings,
+        "active_driver_ride": active_driver_ride,
+        "pending_requests": pending_requests,
+        "chart_labels_json": json.dumps(chart_labels),
+        "chart_earnings_json": json.dumps(chart_earnings),
+        "chart_rides_json": json.dumps(chart_rides),
+        "driver_reviews": driver_reviews,
+        "avg_rating": avg_rating,
+        "total_reviews": total_reviews,
     })
 
 def driver_profile(request):
@@ -566,9 +755,66 @@ def driver_profile(request):
         })
     
     driver_obj = get_object_or_404(Driver, id=request.session["user_id"])
+
+    if request.method == "POST":
+        new_name = (request.POST.get("name") or "").strip()
+        new_image = request.FILES.get("profile_image")
+
+        direct_updated = False
+        if new_name and new_name != driver_obj.name:
+            driver_obj.name = new_name
+            request.session["user_name"] = new_name
+            direct_updated = True
+        if new_image:
+            driver_obj.profile_image = new_image
+            direct_updated = True
+        if direct_updated:
+            driver_obj.save()
+
+        # Restricted fields require Admin Approval
+        req_email = (request.POST.get("email") or "").strip().lower()
+        req_mobile = (request.POST.get("mobile") or "").strip()
+        req_license = (request.POST.get("license_number") or "").strip()
+        req_vehicle = (request.POST.get("vehicle_name") or "").strip()
+        req_taxi_num = (request.POST.get("taxi_number") or "").strip()
+
+        has_restricted_changes = any([
+            req_email and req_email != (driver_obj.email or "").lower(),
+            req_mobile and req_mobile != (driver_obj.mobile or ""),
+            req_license and req_license != (driver_obj.license_number or ""),
+            req_vehicle and req_vehicle != (driver_obj.vehicle_name or ""),
+            req_taxi_num and req_taxi_num != (driver_obj.taxi_number or ""),
+        ])
+
+        if has_restricted_changes:
+            # Supersede any older pending request for this driver
+            DriverProfileChangeRequest.objects.filter(driver=driver_obj, status="PENDING").update(status="REJECTED")
+            DriverProfileChangeRequest.objects.create(
+                driver=driver_obj,
+                requested_email=req_email or driver_obj.email,
+                requested_mobile=req_mobile or driver_obj.mobile,
+                requested_license_number=req_license or driver_obj.license_number,
+                requested_vehicle_name=req_vehicle or (driver_obj.vehicle_name or ""),
+                requested_taxi_number=req_taxi_num or (driver_obj.taxi_number or ""),
+                status="PENDING",
+            )
+            if direct_updated:
+                messages.success(request, "Name/photo updated immediately. Other field changes have been sent to Admin for approval.")
+            else:
+                messages.info(request, "Restricted field changes submitted and awaiting Admin approval.")
+        elif direct_updated:
+            messages.success(request, "Profile name/photo updated successfully.")
+        else:
+            messages.info(request, "No changes were detected.")
+        return redirect("driver-profile")
+
+    pending_change_request = DriverProfileChangeRequest.objects.filter(
+        driver=driver_obj, status="PENDING"
+    ).first()
     
     return render(request, "pages/driver_profile.html", {
-        "driver_obj": driver_obj
+        "driver_obj": driver_obj,
+        "pending_change_request": pending_change_request,
     })
 
 
@@ -587,17 +833,27 @@ def driver_bookings(request):
         action = request.POST.get("driver_response") or request.POST.get("response") or request.POST.get("action")
         if booking_id and action:
             booking = get_object_or_404(Booking, id=booking_id, taxi__driver=driver_obj)
+            action_clean = str(action).strip().lower()
+            if action_clean in ["confirm", "accept", "approve", "approved"]:
+                existing_active = _driver_active_ride(driver_obj, exclude_booking_id=booking.id)
+                if existing_active:
+                    messages.error(request, f"Cannot accept #BK-{booking.id}. You already have an active ride (#BK-{existing_active.id}). Complete it or wait for rider cancellation first.")
+                    return redirect('driver-bookings')
             booking.update_status_based_on_driver_response(action)
-            if action in ["confirm", "accept", "approve", "approved"]:
+            _sync_driver_availability(driver_obj)
+            if action_clean in ["confirm", "accept", "approve", "approved"]:
                 messages.success(request, f"Ride #BK-{booking.id} accepted! Status updated to {booking.status}.")
-            elif action in ["complete", "completed"]:
+            elif action_clean in ["complete", "completed"]:
                 messages.success(request, f"Ride #BK-{booking.id} completed successfully! Fare recorded in wallet.")
-            elif action in ["cancel", "reject", "decline", "rejected"]:
+            elif action_clean in ["cancel", "reject", "decline", "rejected"]:
                 messages.warning(request, f"Ride #BK-{booking.id} has been marked as {booking.status}.")
             return redirect('driver-bookings')
 
-    # Fetch bookings assigned to the logged-in driver
-    all_assigned_bookings = Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user').order_by('-created_at', '-id')
+    # Fetch bookings assigned to the logged-in driver, with accepted/active rides at the top
+    all_assigned_bookings = _order_driver_bookings_active_first(
+        Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user')
+    )
+    active_driver_ride = _driver_active_ride(driver_obj)
 
     # Support query parameter filtering (status and search)
     status_filter = request.GET.get('status', '').strip().lower()
@@ -679,6 +935,7 @@ def driver_bookings(request):
         "rejected_count": rejected_count,
         "current_status_filter": status_filter,
         "search_query": q,
+        "active_driver_ride": active_driver_ride,
     })
 
 
@@ -765,8 +1022,18 @@ driver_pending_bookings = pending_bookings
 
 def accept_booking(request, booking_id):
     """Task 64 & Task 65: Accept booking view based on driver response (status -> Approved)."""
-    booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(Booking.objects.select_related('taxi', 'taxi__driver'), id=booking_id)
+    driver_obj = booking.taxi.driver if booking.taxi else None
+    existing_active = _driver_active_ride(driver_obj, exclude_booking_id=booking.id)
+    if existing_active:
+        err_msg = f"Driver already has an active ride (#BK-{existing_active.id}). Complete or cancel it before accepting #BK-{booking.id}."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+            return JsonResponse({'success': False, 'error': err_msg}, status=400)
+        messages.error(request, err_msg)
+        return redirect(request.META.get('HTTP_REFERER') or ('driver-bookings' if request.session.get('is_driver') else 'admin_bookings'))
+
     booking.update_status_based_on_driver_response('Approved')
+    _sync_driver_availability(driver_obj)
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
         return JsonResponse({
@@ -787,8 +1054,10 @@ def accept_booking(request, booking_id):
 
 def reject_booking(request, booking_id):
     """Task 64 & Task 65: Reject booking view based on driver response (status -> Rejected)."""
-    booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(Booking.objects.select_related('taxi', 'taxi__driver'), id=booking_id)
     booking.update_status_based_on_driver_response('Rejected')
+    if booking.taxi and booking.taxi.driver:
+        _sync_driver_availability(booking.taxi.driver)
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
         return JsonResponse({
@@ -1137,8 +1406,8 @@ def driver_verify_otp(request):
             license_number=pending_reg['license_number'],
             mobile=pending_reg['phone'],
             vehicle_name=pending_reg.get('vehicle_name', 'Toyota Camry Hybrid'),
-            status="AVAILABLE",
-            is_active=True
+            status="OFFLINE",
+            is_active=False
         )
         new_driver.set_password(pending_reg['password'])
         new_driver.save()
@@ -1353,6 +1622,18 @@ def request_ride(request):
         distance_raw = request.POST.get("distance")
 
         taxi_obj = get_object_or_404(Taxi.objects.select_related('driver'), id=taxi_id)
+
+        # Ensure rider only has one ongoing ride at a time
+        existing_rider_active = Booking.objects.filter(
+            user=user_obj,
+            status__in=ONGOING_RIDER_STATUSES,
+        ).order_by('-created_at', '-id').first()
+        if existing_rider_active:
+            err_msg = f"You already have an active ride (#BK-{existing_rider_active.id}). Please complete or cancel it before booking another ride."
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+                return JsonResponse({"success": False, "error": err_msg}, status=400)
+            messages.warning(request, err_msg)
+            return redirect('user-dashboard')
         
         try:
             fare = Decimal(str(fare_raw)) if fare_raw else taxi_obj.price
@@ -1436,14 +1717,16 @@ def driver_verify_ride_otp(request, booking_id):
     """Driver enters passenger's 4-digit OTP to confirm pickup and start trip."""
     booking = get_object_or_404(Booking.objects.select_related('taxi', 'taxi__driver', 'user'), id=booking_id)
     if request.method == "POST":
-        entered_otp = request.POST.get("otp", "").strip()
+        raw_otp = request.POST.get("otp", "").strip()
+        digits_only = "".join(ch for ch in raw_otp if ch.isdigit())
+        entered_otp = digits_only or raw_otp
         if booking.verify_otp(entered_otp):
-            msg = f"OTP verified successfully! Passenger {booking.user.name} picked up. Ride in progress to {booking.get_destination()}."
+            msg = f"OTP verified successfully for #BK-{booking.id}! Passenger {booking.user.name} picked up. Ride in progress to {booking.get_destination()}."
             messages.success(request, msg)
             if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
                 return JsonResponse({"success": True, "message": msg, "status": booking.status})
         else:
-            msg = f"Invalid OTP entered ({entered_otp}). Please ask passenger for the 4-digit Ride PIN."
+            msg = f"Invalid OTP entered ({raw_otp}) for #BK-{booking.id} ({booking.user.name}). Please ask passenger for their 4-digit Ride PIN."
             messages.error(request, msg)
             if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
                 return JsonResponse({"success": False, "message": msg}, status=400)
@@ -1463,24 +1746,98 @@ def driver_drop_off_ride(request, booking_id):
     return redirect(request.META.get('HTTP_REFERER') or 'driver-dashboard')
 
 
+def create_razorpay_order(request, booking_id):
+    """Creates a live Razorpay Test Mode order via Razorpay Orders API."""
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "POST required"}, status=405)
+
+    booking = get_object_or_404(Booking.objects.select_related('user', 'taxi', 'taxi__driver'), id=booking_id)
+    key_id = getattr(settings, 'RAZORPAY_KEY_ID', '').strip()
+    key_secret = getattr(settings, 'RAZORPAY_KEY_SECRET', '').strip()
+    if not key_id or not key_secret:
+        return JsonResponse({"success": False, "error": "Razorpay keys are not configured."}, status=500)
+
+    fare_decimal = Decimal(str(booking.get_fare() or '1.00'))
+    amount_paise = max(100, int(round(fare_decimal * 100)))
+    receipt_id = f"receipt_bk_{booking.id}_{int(timezone.now().timestamp())}"
+
+    payload = json.dumps({
+        "amount": amount_paise,
+        "currency": "INR",
+        "receipt": receipt_id,
+        "notes": {
+            "booking_id": str(booking.id),
+            "passenger": booking.user.name if booking.user else "Passenger",
+        },
+    }).encode("utf-8")
+
+    auth_token = base64.b64encode(f"{key_id}:{key_secret}".encode("utf-8")).decode("utf-8")
+    req = urllib.request.Request(
+        "https://api.razorpay.com/v1/orders",
+        data=payload,
+        headers={
+            "Authorization": f"Basic {auth_token}",
+            "Content-Type": "application/json",
+            "User-Agent": "CabZy-Django/1.0",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            order_data = json.loads(resp.read().decode("utf-8"))
+        return JsonResponse({
+            "success": True,
+            "key_id": key_id,
+            "order_id": order_data.get("id"),
+            "amount": order_data.get("amount", amount_paise),
+            "currency": order_data.get("currency", "INR"),
+            "booking_id": booking.id,
+            "fare": str(fare_decimal),
+            "customer_name": booking.user.name if booking.user else "CabZy Passenger",
+            "customer_email": booking.user.email if booking.user else "passenger@cabzy.in",
+            "customer_mobile": booking.user.mobile if booking.user else "9876543210",
+        })
+    except urllib.error.HTTPError as http_err:
+        err_body = http_err.read().decode("utf-8", errors="ignore")
+        return JsonResponse({"success": False, "error": f"Razorpay API error: {err_body}"}, status=502)
+    except Exception as exc:
+        return JsonResponse({"success": False, "error": f"Unable to create Razorpay order: {str(exc)}"}, status=500)
+
+
 def process_booking_payment(request, booking_id):
-    """Processes Cash on Delivery (COD) or Online (Razorpay Demo) payment."""
+    """Processes Cash on Delivery (COD) or live Razorpay Test Mode payment with HMAC verification."""
     booking = get_object_or_404(Booking.objects.select_related('taxi', 'taxi__driver', 'user'), id=booking_id)
     if request.method == "POST":
         method = request.POST.get("payment_method", "Cash on Delivery").strip()
         payment_id = request.POST.get("payment_id", "").strip()
+        razorpay_order_id = request.POST.get("razorpay_order_id", "").strip()
+        razorpay_payment_id = request.POST.get("razorpay_payment_id", "").strip()
+        razorpay_signature = request.POST.get("razorpay_signature", "").strip()
 
-        # If Razorpay / online, generate demo payment ID if not provided
-        if "online" in method.lower() or "razorpay" in method.lower() or "rupee" in method.lower():
+        if razorpay_order_id and razorpay_payment_id and razorpay_signature:
+            key_secret = getattr(settings, 'RAZORPAY_KEY_SECRET', '').strip()
+            expected_sig = hmac.new(
+                key_secret.encode("utf-8"),
+                f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(expected_sig, razorpay_signature):
+                return JsonResponse({"success": False, "error": "Razorpay payment signature verification failed."}, status=400)
+            payment_id = razorpay_payment_id
+            clean_method = "Online (Razorpay Test)"
+        elif "online" in method.lower() or "razorpay" in method.lower() or "rupee" in method.lower():
             if not payment_id:
                 payment_id = f"pay_rzp_demo_{int(timezone.now().timestamp())}_{booking.id}"
-            clean_method = "Online (Razorpay Demo)"
+            clean_method = "Online (Razorpay Test)"
         else:
             clean_method = "Cash on Delivery (COD)"
             if not payment_id:
                 payment_id = f"cash_rec_{int(timezone.now().timestamp())}_{booking.id}"
 
         booking.process_payment(clean_method, payment_id)
+        if booking.taxi and booking.taxi.driver:
+            _sync_driver_availability(booking.taxi.driver)
 
         msg = f"Payment of Rs. {booking.get_fare()} confirmed via {clean_method}! Reference: {payment_id}."
         messages.success(request, msg)
@@ -1588,6 +1945,22 @@ def payments_view(request):
 
     total_count = len(all_list)
     total_matches = filtered_qs.count()
+    unpaid_mode_count = max(0, total_count - online_count - cod_count)
+    paid_rate = round((paid_count / total_count) * 100, 1) if total_count > 0 else 0
+    avg_fare = round(float(total_volume) / total_count, 2) if total_count > 0 else 0.0
+
+    # 7-day daily payment volume analytics
+    today = timezone.localdate()
+    chart_labels = []
+    chart_paid = []
+    chart_pending = []
+    paid_ids = {b.id for b in paid_bookings}
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        day_all = [b for b in all_list if timezone.localtime(b.date).date() == day]
+        chart_labels.append(day.strftime("%d %b"))
+        chart_paid.append(round(sum(float(b.get_fare()) for b in day_all if b.id in paid_ids), 2))
+        chart_pending.append(round(sum(float(b.get_fare()) for b in day_all if b.id not in paid_ids and b.status.lower() not in ['cancelled', 'rejected']), 2))
 
     # Pagination: 8 per page
     paginator = Paginator(filtered_qs, 8)
@@ -1612,8 +1985,199 @@ def payments_view(request):
         "pending_count": pending_count,
         "online_count": online_count,
         "cod_count": cod_count,
+        "paid_rate": paid_rate,
+        "avg_fare": avg_fare,
+        "chart_labels_json": json.dumps(chart_labels),
+        "chart_paid_json": json.dumps(chart_paid),
+        "chart_pending_json": json.dumps(chart_pending),
+        "mode_counts_json": json.dumps([online_count, cod_count, unpaid_mode_count]),
         "current_method": method_filter,
         "search_query": q,
         "role_view": role_view,
         "is_admin_mode": role_view == 'admin',
+        "admin_full_name": request.session.get('admin_full_name', 'Administrator'),
+    })
+
+
+def driver_payments(request):
+    """Dedicated Driver Payments page with daily earnings graph, paginated plain table, and receipt generator."""
+    if not request.session.get("user_id") or not request.session.get("is_driver"):
+        return render(request, "pages/login.html", {
+            "error_message": "Unauthorized access. Driver sign in required.",
+        })
+
+    driver_obj = get_object_or_404(Driver, id=request.session["user_id"])
+    base_qs = Booking.objects.filter(taxi__driver=driver_obj).select_related('user', 'taxi').order_by('-created_at', '-id')
+
+    status_filter = (request.GET.get('status') or '').strip().lower()
+    q = (request.GET.get('q') or '').strip()
+
+    txns_qs = base_qs
+    if status_filter == 'paid':
+        txns_qs = txns_qs.filter(Q(payment_status__iexact='paid') | Q(payment_status__iexact='completed') | Q(status__iexact='completed'))
+    elif status_filter == 'pending':
+        txns_qs = txns_qs.filter(Q(payment_status__iexact='pending') | Q(status__iexact='dropped off') | Q(status__iexact='awaiting payment'))
+    elif status_filter == 'online':
+        txns_qs = txns_qs.filter(Q(payment_method__icontains='online') | Q(payment_method__icontains='razorpay'))
+    elif status_filter == 'cod':
+        txns_qs = txns_qs.filter(Q(payment_method__icontains='cash') | Q(payment_method__icontains='cod'))
+
+    if q:
+        txns_qs = txns_qs.filter(
+            Q(id__icontains=q) |
+            Q(payment_id__icontains=q) |
+            Q(user__name__icontains=q) |
+            Q(taxi__number__icontains=q) |
+            Q(pickup_location__icontains=q) |
+            Q(drop_location__icontains=q)
+        )
+
+    all_list = list(base_qs)
+    paid_list = [b for b in all_list if (b.payment_status or '').lower() in ['paid', 'completed'] or b.status.lower() == 'completed']
+    pending_list = [b for b in all_list if b not in paid_list and b.status.lower() not in ['cancelled', 'rejected']]
+    total_earned = sum(b.get_fare() for b in paid_list)
+    pending_amount = sum(b.get_fare() for b in pending_list)
+    online_count = sum(1 for b in all_list if 'online' in (b.payment_method or '').lower() or 'razorpay' in (b.payment_method or '').lower())
+    cod_count = sum(1 for b in all_list if 'cash' in (b.payment_method or '').lower() or 'cod' in (b.payment_method or '').lower())
+
+    # 7-day daily payment received chart
+    today = timezone.localdate()
+    chart_labels = []
+    chart_amounts = []
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        day_total = sum(float(b.get_fare()) for b in paid_list if timezone.localtime(b.date).date() == day)
+        chart_labels.append(day.strftime("%d %b"))
+        chart_amounts.append(round(day_total, 2))
+
+    paginator = Paginator(txns_qs, 8)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    return render(request, "pages/driver_payments.html", {
+        "driver_obj": driver_obj,
+        "transactions": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "total_matches": txns_qs.count(),
+        "total_earned": round(total_earned, 2),
+        "pending_amount": round(pending_amount, 2),
+        "paid_count": len(paid_list),
+        "pending_count": len(pending_list),
+        "online_count": online_count,
+        "cod_count": cod_count,
+        "current_status": status_filter,
+        "search_query": q,
+        "chart_labels_json": json.dumps(chart_labels),
+        "chart_amounts_json": json.dumps(chart_amounts),
+    })
+
+
+def submit_ride_review(request, booking_id):
+    """Real-time rider rating & review submission for a completed ride."""
+    if not request.session.get("user_id") or request.session.get("is_driver"):
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({"success": False, "error": "Rider sign in required."}, status=401)
+        return redirect('user_login')
+
+    user_obj = get_object_or_404(User, id=request.session["user_id"])
+    booking = get_object_or_404(Booking.objects.select_related('taxi', 'taxi__driver'), id=booking_id, user=user_obj)
+
+    if request.method == "POST":
+        try:
+            rating = int(request.POST.get("rating", 5))
+        except (ValueError, TypeError):
+            rating = 5
+        rating = max(1, min(5, rating))
+        comment = (request.POST.get("comment") or "").strip()
+
+        driver_obj = booking.taxi.driver if booking.taxi else None
+        if not driver_obj:
+            return JsonResponse({"success": False, "error": "Driver not found for this booking."}, status=400)
+
+        review, _ = DriverReview.objects.update_or_create(
+            booking=booking,
+            defaults={
+                "driver": driver_obj,
+                "user": user_obj,
+                "rating": rating,
+                "comment": comment,
+            },
+        )
+        msg = f"Thank you! Your {rating}-star review for {driver_obj.name} has been posted."
+        messages.success(request, msg)
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+            return JsonResponse({
+                "success": True,
+                "message": msg,
+                "rating": review.rating,
+                "comment": review.comment,
+                "driver_name": driver_obj.name,
+            })
+
+    return redirect(request.META.get('HTTP_REFERER') or 'booking-confirmation', booking_id=booking.id)
+
+
+def driver_live_updates(request):
+    """Real-time JSON polling endpoint for driver notifications, active pickup route, and live charts."""
+    if not request.session.get("user_id") or not request.session.get("is_driver"):
+        return JsonResponse({"success": False, "error": "Unauthorized"}, status=401)
+
+    driver_obj = get_object_or_404(Driver, id=request.session["user_id"])
+    assigned_bookings = _order_driver_bookings_active_first(
+        Booking.objects.filter(taxi__driver=driver_obj).select_related('taxi', 'user')
+    )
+    active_ride = _driver_active_ride(driver_obj)
+    pending_qs = assigned_bookings.filter(status__iexact='Pending')
+    pending_list = list(pending_qs[:10])
+
+    pending_count = pending_qs.count()
+    active_count = assigned_bookings.filter(Q(status__iexact='Confirmed') | Q(status__iexact='Approved')).count()
+    completed_qs = assigned_bookings.filter(status__iexact='Completed')
+    completed_count = completed_qs.count()
+    rejected_count = assigned_bookings.filter(Q(status__iexact='Rejected') | Q(status__iexact='Cancelled')).count()
+
+    today = timezone.localdate()
+    chart_labels = []
+    chart_earnings = []
+    chart_rides = []
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        day_bookings = [b for b in completed_qs if timezone.localtime(b.date).date() == day]
+        chart_labels.append(day.strftime("%d %b"))
+        chart_earnings.append(round(sum(float(b.get_fare()) for b in day_bookings), 2))
+        chart_rides.append(len(day_bookings))
+
+    return JsonResponse({
+        "success": True,
+        "driver_status": driver_obj.status,
+        "pending_count": pending_count,
+        "pending_requests": [
+            {
+                "id": b.id,
+                "user_name": b.user.name if b.user else "Passenger",
+                "pickup": b.get_pickup(),
+                "destination": b.get_destination(),
+                "fare": str(b.get_fare()),
+            }
+            for b in pending_list
+        ],
+        "active_ride": {
+            "id": active_ride.id,
+            "status": active_ride.status,
+            "user_name": active_ride.user.name if active_ride.user else "Passenger",
+            "pickup": active_ride.get_pickup(),
+            "destination": active_ride.get_destination(),
+            "fare": str(active_ride.get_fare()),
+            "distance_km": str(active_ride.distance_km),
+        } if active_ride else None,
+        "status_counts": [pending_count, active_count, completed_count, rejected_count],
+        "chart_labels": chart_labels,
+        "chart_earnings": chart_earnings,
+        "chart_rides": chart_rides,
     })

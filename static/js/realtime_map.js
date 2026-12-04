@@ -217,6 +217,10 @@
                     if (statText) {
                         statText.innerHTML = `<strong>${distKm} km</strong> &bull; ~${durMins} mins drive`;
                     }
+                    const distInput = document.getElementById('search_distance_km');
+                    const durInput = document.getElementById('search_duration_mins');
+                    if (distInput) distInput.value = distKm;
+                    if (durInput) durInput.value = durMins;
                     return;
                 }
             }
@@ -236,6 +240,10 @@
         if (statText) {
             statText.innerHTML = `<strong>~${directKm} km</strong> &bull; ~${estMins} mins direct route`;
         }
+        const distInput = document.getElementById('search_distance_km');
+        const durInput = document.getElementById('search_duration_mins');
+        if (distInput) distInput.value = directKm;
+        if (durInput) durInput.value = estMins;
     }
 
     /**

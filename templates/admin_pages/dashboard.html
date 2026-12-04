@@ -22,12 +22,16 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
+                    <span class="badge rounded-pill px-3 py-2 fw-bold bg-white text-dark border shadow-sm d-none d-sm-inline-flex align-items-center gap-2">
+                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #16A34A;"></span>
+                        <span id="adminLiveSyncText">Live Sync: Active (4s)</span>
+                    </span>
                     <div class="d-flex align-items-center gap-2">
                         <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 36px; height: 36px; font-size: 0.85rem;">
-                            {{ request.session.admin_full_name|default:'A'|slice:":1" }}
+                            {{ admin_full_name|default:'A'|slice:":1" }}
                         </div>
                         <div class="text-end d-none d-md-block">
-                            <div class="fw-extrabold text-dark small">{{ admin_user.full_name|default:request.session.admin_full_name|default:'Administrator' }}</div>
+                            <div class="fw-extrabold text-dark small">{{ admin_user.full_name|default:admin_full_name|default:'Administrator' }}</div>
                             <span class="text-muted" style="font-size: 0.7rem;">Dispatch Master</span>
                         </div>
                     </div>
@@ -41,13 +45,13 @@
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="avatar-circle" style="background-color: var(--nest-copper); color: #FFF; width: 64px; height: 64px; font-size: 1.5rem;">
-                            {{ admin_user.full_name|default:request.session.admin_full_name|default:'A'|slice:":1" }}
+                            {{ admin_user.full_name|default:admin_full_name|default:'A'|slice:":1" }}
                         </div>
                         <div>
                             <span class="nest-eyebrow text-warning mb-1">Live Control Suite</span>
-                            <h2 class="h3 fw-extrabold text-white mb-1">Welcome back, {{ admin_user.full_name|default:request.session.admin_full_name|default:'Administrator' }}!</h2>
+                            <h2 class="h3 fw-extrabold text-white mb-1">Welcome back, {{ admin_user.full_name|default:admin_full_name|default:'Administrator' }}!</h2>
                             <p class="text-white-50 mb-0 small">
-                                Role: <strong class="text-white">{{ admin_user.get_role_display|default:request.session.admin_role|default:'Fleet Dispatcher' }}</strong>
+                                Role: <strong class="text-white">{{ admin_user.get_role_display|default:'Fleet Dispatcher' }}</strong>
                                 <span class="mx-2">&bull;</span>
                                 System Time: <strong class="text-white">{% now "d M Y, H:i" %}</strong>
                             </p>
@@ -56,15 +60,15 @@
 
                     <div class="d-flex gap-4 text-center">
                         <div class="bg-white bg-opacity-10 p-3 rounded-4" style="min-width: 100px;">
-                            <div class="fw-extrabold text-warning fs-3">{{ drivers_on_trip|default:'0' }}</div>
+                            <div class="fw-extrabold text-warning fs-3" id="kpiOnTrip">{{ drivers_on_trip|default:'0' }}</div>
                             <div class="text-white-50 small text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.08em;">On Trip</div>
                         </div>
                         <div class="bg-white bg-opacity-10 p-3 rounded-4" style="min-width: 100px;">
-                            <div class="fw-extrabold text-white fs-3">{{ pending_bookings|default:'0' }}</div>
+                            <div class="fw-extrabold text-white fs-3" id="kpiPending">{{ pending_bookings|default:'0' }}</div>
                             <div class="text-white-50 small text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.08em;">Pending</div>
                         </div>
                         <div class="bg-white bg-opacity-10 p-3 rounded-4" style="min-width: 100px;">
-                            <div class="fw-extrabold text-success fs-3">{{ drivers_available|default:'0' }}</div>
+                            <div class="fw-extrabold text-success fs-3" id="kpiAvailable">{{ drivers_available|default:'0' }}</div>
                             <div class="text-white-50 small text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.08em;">Available</div>
                         </div>
                     </div>
@@ -81,8 +85,8 @@
                                 <i class="bi bi-car-front-fill"></i>
                             </div>
                         </div>
-                        <div class="kpi-value">{{ total_drivers|default:'0' }}</div>
-                        <div class="kpi-subtext">Verified & Onboarded</div>
+                        <div class="kpi-value" id="kpiTotalDrivers">{{ total_drivers|default:'0' }}</div>
+                        <div class="kpi-subtext">Verified &amp; Onboarded</div>
                     </div>
                 </div>
 
@@ -94,7 +98,7 @@
                                 <i class="bi bi-people-fill"></i>
                             </div>
                         </div>
-                        <div class="kpi-value">{{ total_users|default:'0' }}</div>
+                        <div class="kpi-value" id="kpiTotalUsers">{{ total_users|default:'0' }}</div>
                         <div class="kpi-subtext">Active Passenger Profiles</div>
                     </div>
                 </div>
@@ -107,21 +111,112 @@
                                 <i class="bi bi-geo-alt-fill"></i>
                             </div>
                         </div>
-                        <div class="kpi-value">{{ total_booking|default:'0' }}</div>
-                        <div class="kpi-subtext">System Completed Rides</div>
+                        <div class="kpi-value" id="kpiTotalBookings">{{ total_booking|default:'0' }}</div>
+                        <div class="kpi-subtext">All System Rides</div>
                     </div>
                 </div>
 
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="kpi-card">
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="kpi-label">Today's Revenue</span>
+                            <span class="kpi-label">Settled Revenue</span>
                             <div class="kpi-icon-box-sm" style="background-color: #EAF7EF; color: #1B7A43;">
                                 <i class="bi bi-currency-rupee"></i>
                             </div>
                         </div>
-                        <div class="kpi-value">&#8377; {{ total_revenu|default:'0' }}</div>
+                        <div class="kpi-value" id="kpiTotalRevenue">&#8377; {{ total_revenu|default:'0' }}</div>
                         <div class="kpi-subtext">Real-time Earnings</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REAL-TIME MULTI-TYPE ANALYTICS CHARTS -->
+            <div class="row g-4 mb-4">
+                <!-- Chart 1: Bar + Line Combo (7-Day Revenue & Bookings) -->
+                <div class="col-12 col-lg-8">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <span class="nest-eyebrow mb-0">Combo Chart (Bar + Line)</span>
+                                <h3 class="fs-5 fw-extrabold m-0 text-dark">7-Day Revenue &amp; Booking Volume</h3>
+                            </div>
+                            <span class="badge bg-light text-dark border font-monospace small">Auto-Updating</span>
+                        </div>
+                        <div style="height: 260px;">
+                            <canvas id="adminTrendComboChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Doughnut Chart (Booking Status Mix) -->
+                <div class="col-12 col-lg-4">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="mb-3">
+                            <span class="nest-eyebrow mb-0">Doughnut Chart</span>
+                            <h3 class="fs-5 fw-extrabold m-0 text-dark">Booking Status Distribution</h3>
+                        </div>
+                        <div style="height: 260px;" class="d-flex align-items-center justify-content-center">
+                            <canvas id="adminStatusDoughnutChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Horizontal Bar Chart (Vehicle Class Fleet) -->
+                <div class="col-12 col-lg-6">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="mb-3">
+                            <span class="nest-eyebrow mb-0">Horizontal Bar Chart</span>
+                            <h3 class="fs-5 fw-extrabold m-0 text-dark">Fleet Composition by Vehicle Class</h3>
+                        </div>
+                        <div style="height: 230px;">
+                            <canvas id="adminVehicleBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 4: Pie Chart (Payment Modes Split) -->
+                <div class="col-12 col-lg-6">
+                    <div class="dashboard-card p-4 h-100 bg-white">
+                        <div class="mb-3">
+                            <span class="nest-eyebrow mb-0">Pie Chart</span>
+                            <h3 class="fs-5 fw-extrabold m-0 text-dark">Payment Modes Breakdown</h3>
+                        </div>
+                        <div style="height: 230px;" class="d-flex align-items-center justify-content-center">
+                            <canvas id="adminPaymentPieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REAL-TIME LIVE DISPATCH FEED -->
+            <div class="dashboard-card mb-4 bg-white overflow-hidden">
+                <div class="dashboard-card-header d-flex justify-content-between align-items-center bg-white border-bottom">
+                    <div>
+                        <span class="nest-eyebrow mb-0">Real-Time Telemetry</span>
+                        <h2 class="fs-5 fw-extrabold m-0 text-dark">Live Dispatch Activity Feed</h2>
+                    </div>
+                    <a href="{% url 'admin_bookings' %}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold">Open Full Log &rarr;</a>
+                </div>
+                <div class="p-3">
+                    <div class="row g-3" id="adminLiveDispatchFeed">
+                        {% for item in live_feed %}
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="p-3 rounded-4 border bg-white h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="font-monospace fw-bold" style="color: #D96B43;">#BK-{{ item.id }}</span>
+                                    <span class="badge bg-dark text-white rounded-pill" style="font-size: 0.7rem;">{{ item.status }}</span>
+                                </div>
+                                <div class="fw-bold text-dark small">{{ item.user_name }} &bull; Driver: {{ item.driver_name }}</div>
+                                <div class="text-muted small text-truncate" style="font-size: 0.75rem;">{{ item.pickup }} &rarr; {{ item.destination }}</div>
+                                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+                                    <span class="fw-extrabold text-dark">&#8377;{{ item.fare }}</span>
+                                    <span class="text-muted font-monospace" style="font-size: 0.68rem;">{{ item.time }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 text-center py-4 text-muted small">No recent dispatch events yet.</div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
@@ -231,4 +326,193 @@
         </div>
     </main>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  let adminTrendChart = null;
+  let adminStatusChart = null;
+  let adminVehicleChart = null;
+  let adminPaymentChart = null;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof Chart === 'undefined') return;
+
+    // 1. Combo Bar + Line Chart
+    const trendCtx = document.getElementById('adminTrendComboChart');
+    if (trendCtx) {
+      adminTrendChart = new Chart(trendCtx, {
+        type: 'bar',
+        data: {
+          labels: {{ trend_labels_json|safe }},
+          datasets: [
+            {
+              label: 'Settled Revenue (₹)',
+              data: {{ trend_revenue_json|safe }},
+              backgroundColor: '#D96B43',
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Total Bookings',
+              data: {{ trend_bookings_json|safe }},
+              type: 'line',
+              borderColor: '#000000',
+              backgroundColor: '#000000',
+              tension: 0.35,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(0,0,0,0.05)' } },
+            y1: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { stepSize: 1 } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // 2. Doughnut Chart (Booking Status)
+    const statusCtx = document.getElementById('adminStatusDoughnutChart');
+    if (statusCtx) {
+      adminStatusChart = new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Pending', 'Active / On Trip', 'Completed', 'Rejected / Cancelled'],
+          datasets: [{
+            data: {{ status_counts_json|safe }},
+            backgroundColor: ['#D96B43', '#000000', '#16A34A', '#CBD5E1'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // 3. Horizontal Bar Chart (Vehicle Class)
+    const vehicleCtx = document.getElementById('adminVehicleBarChart');
+    if (vehicleCtx) {
+      adminVehicleChart = new Chart(vehicleCtx, {
+        type: 'bar',
+        data: {
+          labels: {{ vehicle_labels_json|safe }},
+          datasets: [{
+            label: 'Fleet Taxis',
+            data: {{ vehicle_counts_json|safe }},
+            backgroundColor: ['#000000', '#D96B43', '#334155', '#94A3B8'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } }, y: { grid: { display: false } } }
+        }
+      });
+    }
+
+    // 4. Pie Chart (Payment Modes)
+    const payCtx = document.getElementById('adminPaymentPieChart');
+    if (payCtx) {
+      adminPaymentChart = new Chart(payCtx, {
+        type: 'pie',
+        data: {
+          labels: ['Online (Razorpay)', 'Cash on Delivery', 'Pending / Unpaid'],
+          datasets: [{
+            data: {{ payment_counts_json|safe }},
+            backgroundColor: ['#D96B43', '#000000', '#E2E8F0'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // Start real-time polling every 4 seconds
+    setInterval(pollAdminLiveStats, 4000);
+  });
+
+  function pollAdminLiveStats() {
+    fetch("{% url 'admin_dashboard_live_stats' %}", { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.success) return;
+
+        // Update KPI counters
+        const mapText = {
+          kpiOnTrip: data.drivers_on_trip,
+          kpiPending: data.pending_bookings,
+          kpiAvailable: data.drivers_available,
+          kpiTotalDrivers: data.total_drivers,
+          kpiTotalUsers: data.total_users,
+          kpiTotalBookings: data.total_booking,
+          kpiTotalRevenue: '₹ ' + data.total_revenu
+        };
+        Object.keys(mapText).forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = mapText[id];
+        });
+
+        // Update all 4 charts
+        if (adminTrendChart) {
+          adminTrendChart.data.labels = data.trend_labels;
+          adminTrendChart.data.datasets[0].data = data.trend_revenue;
+          adminTrendChart.data.datasets[1].data = data.trend_bookings;
+          adminTrendChart.update('none');
+        }
+        if (adminStatusChart) {
+          adminStatusChart.data.datasets[0].data = data.status_counts;
+          adminStatusChart.update('none');
+        }
+        if (adminVehicleChart) {
+          adminVehicleChart.data.labels = data.vehicle_labels;
+          adminVehicleChart.data.datasets[0].data = data.vehicle_counts;
+          adminVehicleChart.update('none');
+        }
+        if (adminPaymentChart) {
+          adminPaymentChart.data.datasets[0].data = data.payment_counts;
+          adminPaymentChart.update('none');
+        }
+
+        // Update Live Dispatch Feed
+        const feedEl = document.getElementById('adminLiveDispatchFeed');
+        if (feedEl && Array.isArray(data.live_feed)) {
+          feedEl.innerHTML = data.live_feed.map(item => `
+            <div class="col-12 col-md-6 col-xl-4">
+              <div class="p-3 rounded-4 border bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="font-monospace fw-bold" style="color: #D96B43;">#BK-${item.id}</span>
+                  <span class="badge bg-dark text-white rounded-pill" style="font-size: 0.7rem;">${item.status}</span>
+                </div>
+                <div class="fw-bold text-dark small">${item.user_name} &bull; Driver: ${item.driver_name}</div>
+                <div class="text-muted small text-truncate" style="font-size: 0.75rem;">${item.pickup} &rarr; ${item.destination}</div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+                  <span class="fw-extrabold text-dark">&#8377;${item.fare}</span>
+                  <span class="text-muted font-monospace" style="font-size: 0.68rem;">${item.time}</span>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+      })
+      .catch(() => {});
+  }
+</script>
 {% endblock %}

@@ -178,54 +178,106 @@
         </header>
 
         <div class="container-fluid px-3 px-lg-4 pb-5">
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- KPI Summary Strip -->
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_bookings' %}" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Total Bookings</div>
+                    <div class="fs-2 fw-extrabold text-dark mt-1">{{ total_all }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">All system dispatches</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_bookings' %}?status=pending" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Pending Requests</div>
+                    <div class="fs-2 fw-extrabold mt-1" style="color: #D96B43;">{{ pending_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Awaiting pilot response</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_bookings' %}?status=approved" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Approved / Active</div>
+                    <div class="fs-2 fw-extrabold text-dark mt-1">{{ approved_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Confirmed &amp; active rides</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_bookings' %}?status=completed" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Completed Trips</div>
+                    <div class="fs-2 fw-extrabold text-dark mt-1">{{ completed_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Settled &amp; delivered</div>
+                  </div>
+                </a>
+              </div>
+            </div>
+
             <div class="admin-bookings-card mb-4">
                 
                 <!-- Filter Roster Bar & Search Header -->
-                <div class="p-4 border-bottom bg-white d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-                    <div>
-                        <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Dispatch Management</span>
-                        <h2 class="fs-5 fw-extrabold m-0 text-dark">Active &amp; Historical Bookings</h2>
+                <div class="p-4 border-bottom bg-white">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                        <div>
+                            <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Dispatch Management</span>
+                            <h2 class="fs-5 fw-extrabold m-0 text-dark">Active &amp; Historical Bookings</h2>
+                        </div>
+
+                        <!-- Search Input -->
+                        <form method="get" action="{% url 'admin_bookings' %}" class="d-flex gap-2">
+                            {% if current_status %}
+                            <input type="hidden" name="status" value="{{ current_status }}">
+                            {% endif %}
+                            <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search reference, customer, driver..." style="width: 240px; border: 1.5px solid rgba(0,0,0,0.15);">
+                            <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
+                                Search
+                            </button>
+                            {% if search_query %}
+                                <a href="{% url 'admin_bookings' %}{% if current_status %}?status={{ current_status }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            {% endif %}
+                        </form>
                     </div>
 
-                    <!-- Clean Status Filter Pills (White & Black Theme) -->
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <a href="{% url 'admin_bookings' %}" class="filter-roster-btn {% if not current_status %}active{% endif %}">
+                    <!-- Single-Line Status Filter Pills (No wrapping, smooth horizontal scroll on mobile) -->
+                    <div class="d-flex flex-nowrap align-items-center gap-2 overflow-auto pb-1" style="scrollbar-width: thin;">
+                        <a href="{% url 'admin_bookings' %}" class="filter-roster-btn text-nowrap flex-shrink-0 {% if not current_status %}active{% endif %}">
                             All ({{ total_all }})
                         </a>
-                        <a href="{% url 'admin_bookings' %}?status=pending" class="filter-roster-btn {% if current_status == 'pending' %}active{% endif %}">
+                        <a href="{% url 'admin_bookings' %}?status=pending" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'pending' %}active{% endif %}">
                             Pending ({{ pending_count }})
                         </a>
-                        <a href="{% url 'admin_bookings' %}?status=approved" class="filter-roster-btn {% if current_status == 'approved' or current_status == 'confirmed' %}active{% endif %}">
+                        <a href="{% url 'admin_bookings' %}?status=approved" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'approved' or current_status == 'confirmed' %}active{% endif %}">
                             Approved ({{ approved_count }})
                         </a>
-                        <a href="{% url 'admin_bookings' %}?status=rejected" class="filter-roster-btn {% if current_status == 'rejected' or current_status == 'cancelled' %}active{% endif %}">
+                        <a href="{% url 'admin_bookings' %}?status=rejected" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'rejected' or current_status == 'cancelled' %}active{% endif %}">
                             Rejected ({{ rejected_count }})
                         </a>
-                        <a href="{% url 'admin_bookings' %}?status=completed" class="filter-roster-btn {% if current_status == 'completed' %}active{% endif %}">
+                        <a href="{% url 'admin_bookings' %}?status=completed" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'completed' %}active{% endif %}">
                             Completed ({{ completed_count }})
                         </a>
                     </div>
-
-                    <!-- Search Input -->
-                    <form method="get" action="{% url 'admin_bookings' %}" class="d-flex gap-2">
-                        {% if current_status %}
-                        <input type="hidden" name="status" value="{{ current_status }}">
-                        {% endif %}
-                        <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search reference, customer, driver..." style="width: 250px; border: 1.5px solid rgba(0,0,0,0.15);">
-                        <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
-                            Search
-                        </button>
-                        {% if search_query %}
-                            <a href="{% url 'admin_bookings' %}{% if current_status %}?status={{ current_status }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
-                                <i class="bi bi-x-lg"></i>
-                            </a>
-                        {% endif %}
-                    </form>
                 </div>
 
                 <!-- Bookings Table -->
                 <div class="p-0 bg-white">
-                    <div class="table-responsive">
+                    <div class="table-responsive" style="padding-bottom: 3.5rem;">
                         <table class="table table-hover align-middle mb-0 w-100 responsive-card-table">
                             <thead style="background: #F8F9FA; border-bottom: 2px solid rgba(0,0,0,0.06);">
                                 <tr>
@@ -277,7 +329,7 @@
                                     <!-- Guaranteed Fare -->
                                     <td data-label="Fare Amount">
                                         <div class="fw-extrabold fs-6" style="color: #000000;">&#8377; {{ b.get_fare }}</div>
-                                        <div class="text-muted small" style="font-size: 0.7rem;">{{ b.payment_method|default:"Pending" }}</div>
+                                        <div class="text-muted small font-monospace" style="font-size: 0.7rem;">{% if b.distance_km %}{{ b.distance_km }} km &bull; {% endif %}{{ b.payment_method|default:"Pending" }}</div>
                                     </td>
 
                                     <!-- Status Badge -->

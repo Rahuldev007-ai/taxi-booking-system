@@ -1,0 +1,334 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block title %}Driver Payments &amp; Receipts — CabZy{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dp-stat-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 18px;
+    padding: 1.25rem 1.4rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  }
+  .dp-filter-btn {
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 999px;
+    padding: 0.38rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.2s ease;
+  }
+  .dp-filter-btn:hover {
+    border-color: #D96B43;
+    color: #D96B43;
+  }
+  .dp-filter-btn.active {
+    background: #000000;
+    color: #FFFFFF;
+    border-color: #000000;
+  }
+  .admin-pagination .page-link {
+    color: #000000 !important;
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    border-radius: 999px !important;
+    margin: 0 3px !important;
+    font-weight: 700 !important;
+    font-size: 0.82rem !important;
+    padding: 0.4rem 0.95rem !important;
+    background: #FFFFFF !important;
+  }
+  .admin-pagination .page-item.active .page-link {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+  @media print {
+    .no-print { display: none !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout-wrapper">
+  {% include 'components/sidebar.html' %}
+
+  <main class="admin-main-content">
+    <header class="dashboard-header-bar mb-4 no-print">
+      <div class="container-fluid d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-outline-dark btn-sm rounded-pill fw-bold d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebarOffcanvas">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <span class="nest-eyebrow mb-0">Driver Earnings Ledger</span>
+            <h2 class="dashboard-brand-title m-0">Payments &amp; Daily Receipts.</h2>
+          </div>
+        </div>
+        <a href="{% url 'driver-dashboard' %}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold">
+          &larr; Back to Dashboard
+        </a>
+      </div>
+    </header>
+
+    <div class="container-fluid px-3 px-lg-4 pb-5">
+      <!-- 1. Financial Summary Cards -->
+      <div class="row g-3 mb-4 no-print">
+        <div class="col-6 col-md-3">
+          <div class="dp-stat-card h-100">
+            <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem;">Total Received</div>
+            <div class="display-6 fw-extrabold text-dark mt-1">&#8377;{{ total_earned }}</div>
+            <div class="text-muted small">{{ paid_count }} settled rides</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dp-stat-card h-100">
+            <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem;">Pending Settlement</div>
+            <div class="display-6 fw-extrabold mt-1" style="color: #D96B43;">&#8377;{{ pending_amount }}</div>
+            <div class="text-muted small">{{ pending_count }} active/awaiting</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dp-stat-card h-100">
+            <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem;">Online (Razorpay)</div>
+            <div class="display-6 fw-extrabold text-dark mt-1">{{ online_count }}</div>
+            <div class="text-muted small">Digital settlements</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dp-stat-card h-100">
+            <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem;">Cash on Delivery</div>
+            <div class="display-6 fw-extrabold text-dark mt-1">{{ cod_count }}</div>
+            <div class="text-muted small">Cash collections</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Daily Payment Received Chart -->
+      <div class="dashboard-card p-4 mb-4 bg-white no-print">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div>
+            <span class="nest-eyebrow mb-0">Daily Revenue Analytics</span>
+            <h3 class="fs-5 fw-extrabold text-dark m-0">Payments Received by Day (Last 7 Days)</h3>
+          </div>
+          <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: #FFF2EC; color: #D96B43; border: 1px solid #D96B43;">
+            7-Day Payout Trend
+          </span>
+        </div>
+        <div style="height: 260px;">
+          <canvas id="driverPaymentsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- 3. Plain-Formatted Paginated Payment Table with Receipt Action -->
+      <div class="dashboard-card bg-white overflow-hidden no-print">
+        <div class="p-4 border-bottom d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+          <div>
+            <span class="nest-eyebrow mb-0">Settlement Ledger</span>
+            <h3 class="fs-5 fw-extrabold text-dark m-0">Ride Payment Transactions</h3>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'driver-payments' %}" class="dp-filter-btn {% if not current_status %}active{% endif %}">All</a>
+            <a href="{% url 'driver-payments' %}?status=paid" class="dp-filter-btn {% if current_status == 'paid' %}active{% endif %}">Paid ({{ paid_count }})</a>
+            <a href="{% url 'driver-payments' %}?status=pending" class="dp-filter-btn {% if current_status == 'pending' %}active{% endif %}">Pending ({{ pending_count }})</a>
+            <a href="{% url 'driver-payments' %}?status=online" class="dp-filter-btn {% if current_status == 'online' %}active{% endif %}">Online ({{ online_count }})</a>
+            <a href="{% url 'driver-payments' %}?status=cod" class="dp-filter-btn {% if current_status == 'cod' %}active{% endif %}">COD ({{ cod_count }})</a>
+          </div>
+
+          <form method="get" action="{% url 'driver-payments' %}" class="d-flex gap-2">
+            {% if current_status %}<input type="hidden" name="status" value="{{ current_status }}">{% endif %}
+            <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm rounded-pill px-3" placeholder="Search ref, passenger..." style="width: 210px;">
+            <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background: #D96B43;">Search</button>
+          </form>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover align-middle mb-0 w-100 responsive-card-table">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4 py-3 small text-uppercase text-muted">Ref #</th>
+                <th class="py-3 small text-uppercase text-muted">Passenger</th>
+                <th class="py-3 small text-uppercase text-muted">Route</th>
+                <th class="py-3 small text-uppercase text-muted">Method</th>
+                <th class="py-3 small text-uppercase text-muted">Status</th>
+                <th class="py-3 small text-uppercase text-muted">Date</th>
+                <th class="py-3 small text-uppercase text-muted">Amount</th>
+                <th class="pe-4 py-3 text-end small text-uppercase text-muted">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in transactions %}
+              <tr>
+                <td class="ps-4 font-monospace fw-bold" style="color: #D96B43;" data-label="Ref #">#BK-{{ b.id }}</td>
+                <td data-label="Passenger">
+                  <div class="fw-bold text-dark">{{ b.user.name }}</div>
+                  <div class="text-muted small font-monospace">+91 {{ b.user.mobile }}</div>
+                </td>
+                <td data-label="Route">
+                  <div class="small fw-semibold text-dark">{{ b.get_pickup|truncatechars:28 }}</div>
+                  <div class="small text-muted">&rarr; {{ b.get_destination|truncatechars:28 }}</div>
+                </td>
+                <td class="small text-dark" data-label="Method">{{ b.payment_method|default:"Pending" }}</td>
+                <td data-label="Status">
+                  {% if b.payment_status|lower == 'paid' or b.status|lower == 'completed' %}
+                    <span class="badge bg-white text-success border border-success rounded-pill px-2 py-1">Paid</span>
+                  {% else %}
+                    <span class="badge bg-white text-dark border rounded-pill px-2 py-1">{{ b.payment_status|default:b.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted font-monospace text-nowrap" data-label="Date">{{ b.date|date:"d M Y, h:i A" }}</td>
+                <td class="fw-extrabold text-dark" data-label="Amount">&#8377;{{ b.get_fare }}</td>
+                <td class="pe-4 text-end" data-label="Action">
+                  <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold"
+                          onclick="openReceiptModal('BK-{{ b.id }}', '{{ b.user.name|escapejs }}', '{{ b.get_pickup|escapejs }}', '{{ b.get_destination|escapejs }}', '{{ b.get_fare }}', '{{ b.payment_method|default:'Pending'|escapejs }}', '{{ b.payment_id|default:'N/A'|escapejs }}', '{{ b.date|date:'d M Y, h:i A'|escapejs }}', '{{ b.payment_status|default:b.status|escapejs }}')">
+                    <i class="bi bi-receipt me-1"></i> Generate Receipt
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="8" class="text-center py-5 text-muted">No payment records found for this filter.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top bg-white d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+          <div class="text-muted small">
+            Showing <strong>{{ page_obj.start_index }}</strong> to <strong>{{ page_obj.end_index }}</strong> of <strong>{{ total_matches }}</strong> records
+          </div>
+          <nav aria-label="Driver payments pagination">
+            <ul class="pagination pagination-sm admin-pagination mb-0">
+              {% if page_obj.has_previous %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">&laquo; Prev</a></li>
+              {% endif %}
+              {% for num in paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item"><a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a></li>
+                {% endif %}
+              {% endfor %}
+              {% if page_obj.has_next %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">Next &raquo;</a></li>
+              {% endif %}
+            </ul>
+          </nav>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Receipt Generator Modal -->
+<div class="modal fade" id="driverReceiptModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+      <div class="modal-header text-white py-3 px-4" style="background: #000000;">
+        <div>
+          <span class="small text-uppercase fw-bold" style="color: #D96B43;">CabZy Official Receipt</span>
+          <h5 class="modal-title fw-extrabold mb-0" id="recRefTitle">#BK-00</h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white no-print" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4 bg-white">
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Driver Partner</span>
+          <strong class="text-dark">{{ driver_obj.name }}</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Passenger</span>
+          <strong class="text-dark" id="recPassenger">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Pickup</span>
+          <strong class="text-dark text-end" style="max-width: 65%;" id="recPickup">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Destination</span>
+          <strong class="text-dark text-end" style="max-width: 65%;" id="recDrop">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Payment Method</span>
+          <strong class="text-dark" id="recMethod">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Transaction ID</span>
+          <strong class="font-monospace small text-dark" id="recTxnId">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Date &amp; Time</span>
+          <strong class="text-dark" id="recDate">-</strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-3">
+          <span class="fw-bold text-dark fs-5">Total Amount</span>
+          <span class="fw-extrabold fs-3" style="color: #D96B43;" id="recAmount">&#8377;0.00</span>
+        </div>
+      </div>
+      <div class="modal-footer bg-light border-top no-print d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-sm text-white fw-bold rounded-pill px-4" style="background: #D96B43;" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i> Print / Save Receipt
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('driverPaymentsChart');
+    if (ctx && typeof Chart !== 'undefined') {
+      const labels = {{ chart_labels_json|safe }};
+      const amounts = {{ chart_amounts_json|safe }};
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Payment Received (₹)',
+            data: amounts,
+            backgroundColor: '#D96B43',
+            borderRadius: 8,
+            maxBarThickness: 42
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+  });
+
+  function openReceiptModal(ref, passenger, pickup, drop, fare, method, txnId, dateStr, statusStr) {
+    document.getElementById('recRefTitle').textContent = '#' + ref + ' • ' + statusStr;
+    document.getElementById('recPassenger').textContent = passenger;
+    document.getElementById('recPickup').textContent = pickup;
+    document.getElementById('recDrop').textContent = drop;
+    document.getElementById('recMethod').textContent = method;
+    document.getElementById('recTxnId').textContent = txnId;
+    document.getElementById('recDate').textContent = dateStr;
+    document.getElementById('recAmount').textContent = '₹' + fare;
+    const m = bootstrap.Modal.getOrCreateInstance(document.getElementById('driverReceiptModal'));
+    m.show();
+  }
+</script>
+{% endblock %}

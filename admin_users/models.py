@@ -45,6 +45,7 @@ class Driver(models.Model):
     vehicle_name = models.CharField(max_length=100, blank=True, null=True, default="Toyota Camry Hybrid")
     taxi_number = models.CharField(max_length=50, blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='AVAILABLE')    
+    profile_image = models.ImageField(upload_to='driver_profiles/', blank=True, null=True)
     password = models.CharField(max_length=255)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -557,3 +558,50 @@ class RideRequestLog(models.Model):
         verbose_name = 'Ride Request Log'
         verbose_name_plural = 'Ride Request Logs'
         ordering = ['-sent_at']
+
+
+class DriverReview(models.Model):
+    """Real-time passenger rating and review for a completed ride."""
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name='review')
+    driver = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='driver_reviews')
+    rating = models.PositiveSmallIntegerField(default=5)
+    comment = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'custom_driver_reviews'
+        verbose_name = 'Driver Review'
+        verbose_name_plural = 'Driver Reviews'
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"Review {self.rating}★ for {self.driver.name} (#BK-{self.booking_id})"
+
+
+class DriverProfileChangeRequest(models.Model):
+    """Stores restricted driver profile edits awaiting admin approval."""
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending Admin Approval'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    ]
+    driver = models.ForeignKey(Driver, on_delete=models.CASCADE, related_name='profile_change_requests')
+    requested_email = models.EmailField(max_length=254, blank=True, default='')
+    requested_mobile = models.CharField(max_length=20, blank=True, default='')
+    requested_license_number = models.CharField(max_length=50, blank=True, default='')
+    requested_vehicle_name = models.CharField(max_length=100, blank=True, default='')
+    requested_taxi_number = models.CharField(max_length=50, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    admin_note = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'custom_driver_profile_change_requests'
+        verbose_name = 'Driver Profile Change Request'
+        verbose_name_plural = 'Driver Profile Change Requests'
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"Change Request for {self.driver.name} ({self.status})"

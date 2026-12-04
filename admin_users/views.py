@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import User, Driver, Taxi, Booking
+from .models import User, Driver, Taxi, Booking, DriverProfileChangeRequest
+from django.utils import timezone
 from .forms import TaxiForm
 from django.db.models import Q
 from django.contrib import messages
@@ -175,7 +176,8 @@ def admin_user_detail(request, user_id):
     })
     
 def admin_drivers(request):
-    all_drivers = Driver.objects.all().order_by('-created_at', '-id')
+    pending_new_drivers = Driver.objects.filter(is_active=False).order_by('-created_at', '-id')
+    all_drivers = Driver.objects.filter(is_active=True).order_by('-created_at', '-id')
     q = (request.GET.get('q') or '').strip()
     status = (request.GET.get('status') or '').strip().upper()
     
@@ -207,6 +209,8 @@ def admin_drivers(request):
     except EmptyPage:
         page_obj = paginator.page(paginator.num_pages)
 
+    pending_change_requests = DriverProfileChangeRequest.objects.filter(status='PENDING').select_related('driver').order_by('-created_at', '-id')
+
     context = {
         "driver": page_obj,
         "drivers": page_obj,
@@ -219,9 +223,58 @@ def admin_drivers(request):
         "available_count": available_count,
         "ontrip_count": ontrip_count,
         "offline_count": offline_count,
+        "pending_change_requests": pending_change_requests,
+        "pending_new_drivers": pending_new_drivers,
         "admin_full_name": request.session.get('admin_full_name', 'Administrator'),
     }
     return render(request, 'admin_pages/drivers.html', context)
+
+
+def admin_approve_driver(request, driver_id):
+    """Approve or reject a newly registered driver before they appear in the active fleet."""
+    driver = get_object_or_404(Driver, id=driver_id)
+    if request.method == 'POST':
+        decision = (request.POST.get('decision') or '').strip().lower()
+        if decision == 'approve':
+            driver.is_active = True
+            driver.status = 'AVAILABLE'
+            driver.save()
+            messages.success(request, f"Driver '{driver.name}' has been approved and added to the active fleet.")
+        elif decision == 'reject':
+            driver_name = driver.name
+            driver.delete()
+            messages.warning(request, f"Driver registration for '{driver_name}' was rejected and removed.")
+    return redirect('admin_drivers')
+
+
+def admin_review_driver_change(request, req_id):
+    """Approve or reject a driver's restricted profile edit request."""
+    change_req = get_object_or_404(DriverProfileChangeRequest.objects.select_related('driver'), id=req_id)
+    if request.method == 'POST':
+        decision = (request.POST.get('decision') or '').strip().lower()
+        driver = change_req.driver
+        if decision == 'approve':
+            if change_req.requested_email:
+                driver.email = change_req.requested_email
+            if change_req.requested_mobile:
+                driver.mobile = change_req.requested_mobile
+            if change_req.requested_license_number:
+                driver.license_number = change_req.requested_license_number
+            if change_req.requested_vehicle_name:
+                driver.vehicle_name = change_req.requested_vehicle_name
+            if change_req.requested_taxi_number:
+                driver.taxi_number = change_req.requested_taxi_number
+            driver.save()
+            change_req.status = 'APPROVED'
+            change_req.reviewed_at = timezone.now()
+            change_req.save()
+            messages.success(request, f"Approved profile change request for {driver.name}.")
+        elif decision == 'reject':
+            change_req.status = 'REJECTED'
+            change_req.reviewed_at = timezone.now()
+            change_req.save()
+            messages.warning(request, f"Rejected profile change request for {driver.name}.")
+    return redirect('admin_drivers')
 
 def admin_driver_detail(request,driver_id):
     driver_obj = get_object_or_404(Driver,id = driver_id)
@@ -480,6 +533,32 @@ def admin_taxis(request):
         "admin_full_name": request.session.get('admin_full_name', 'Administrator'),
     }
     return render(request, 'admin_pages/taxis.html', context)
+
+
+def admin_taxis_live_stats(request):
+    """Real-time JSON polling endpoint for the Admin Taxis Fleet Directory."""
+    all_taxis = Taxi.objects.select_related('driver').all().order_by('-created_at', '-id')
+    return JsonResponse({
+        'success': True,
+        'total': all_taxis.count(),
+        'available_count': all_taxis.filter(availability=True).count(),
+        'unavailable_count': all_taxis.filter(availability=False).count(),
+        'sedan_count': all_taxis.filter(type__iexact='SEDAN').count(),
+        'suv_count': all_taxis.filter(type__iexact='SUV').count(),
+        'hatchback_count': all_taxis.filter(type__iexact='HATCHBACK').count(),
+        'premium_count': all_taxis.filter(type__iexact='PREMIUM').count(),
+        'taxis': [
+            {
+                'id': t.id,
+                'number': t.number,
+                'type': t.type,
+                'availability': t.availability,
+                'price': str(t.price),
+                'driver_status': t.driver.status if t.driver else 'OFFLINE',
+            }
+            for t in all_taxis
+        ],
+    })
 
 def admin_taxi_detail(request, taxi_id):
     taxi_obj = get_object_or_404(Taxi.objects.select_related('driver'), id=taxi_id)

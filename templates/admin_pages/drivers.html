@@ -163,59 +163,196 @@
         </header>
 
         <div class="container-fluid px-3 px-lg-4 pb-5">
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3 mb-4" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            {% if pending_new_drivers %}
+            <div class="admin-drivers-card mb-4 p-4" style="border: 1.5px solid #000000 !important;">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <span class="small text-uppercase fw-bold" style="color: #D96B43;">Onboarding Queue</span>
+                  <h3 class="fs-5 fw-extrabold m-0 text-dark">New Driver Registration Approvals ({{ pending_new_drivers|length }})</h3>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 responsive-card-table">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Driver Name</th>
+                      <th>Email</th>
+                      <th>Mobile</th>
+                      <th>License Number</th>
+                      <th>Vehicle</th>
+                      <th class="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for nd in pending_new_drivers %}
+                    <tr>
+                      <td class="fw-bold text-dark" data-label="Driver Name">{{ nd.name }}</td>
+                      <td class="small" data-label="Email">{{ nd.email }}</td>
+                      <td class="small font-monospace" data-label="Mobile">+91 {{ nd.mobile }}</td>
+                      <td class="small font-monospace" data-label="License">{{ nd.license_number }}</td>
+                      <td class="small" data-label="Vehicle">{{ nd.vehicle_name|default:'Toyota Camry Hybrid' }}</td>
+                      <td class="text-end" data-label="Action">
+                        <form method="post" action="{% url 'admin_approve_driver' nd.id %}" class="d-inline-flex gap-1">
+                          {% csrf_token %}
+                          <button type="submit" name="decision" value="approve" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold">Approve</button>
+                          <button type="submit" name="decision" value="reject" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="return confirm('Reject and remove registration for {{ nd.name|escapejs }}?');">Reject</button>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {% endif %}
+
+            {% if pending_change_requests %}
+            <div class="admin-drivers-card mb-4 p-4" style="border: 1.5px solid #D96B43 !important;">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <span class="small text-uppercase fw-bold" style="color: #D96B43;">Permission Queue</span>
+                  <h3 class="fs-5 fw-extrabold m-0 text-dark">Pending Driver Profile Edit Approvals ({{ pending_change_requests|length }})</h3>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Driver</th>
+                      <th>Requested Email</th>
+                      <th>Requested Mobile</th>
+                      <th>Requested License</th>
+                      <th>Requested Vehicle / Taxi</th>
+                      <th class="text-end">Permission</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for req in pending_change_requests %}
+                    <tr>
+                      <td class="fw-bold text-dark">{{ req.driver.name }}</td>
+                      <td class="small">{{ req.requested_email }}</td>
+                      <td class="small font-monospace">{{ req.requested_mobile }}</td>
+                      <td class="small font-monospace">{{ req.requested_license_number }}</td>
+                      <td class="small">{{ req.requested_vehicle_name }} ({{ req.requested_taxi_number }})</td>
+                      <td class="text-end">
+                        <form method="post" action="{% url 'admin_review_driver_change' req.id %}" class="d-inline-flex gap-1">
+                          {% csrf_token %}
+                          <button type="submit" name="decision" value="approve" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold">Approve</button>
+                          <button type="submit" name="decision" value="reject" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold">Reject</button>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {% endif %}
             
+            <!-- KPI Summary Strip -->
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_drivers' %}" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Total Pilots</div>
+                    <div class="fs-2 fw-extrabold text-dark mt-1">{{ total }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Registered fleet drivers</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_drivers' %}?status=AVAILABLE" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Available Now</div>
+                    <div class="fs-2 fw-extrabold text-success mt-1">{{ available_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Ready for dispatch</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_drivers' %}?status=ON_TRIP" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">On Active Trip</div>
+                    <div class="fs-2 fw-extrabold mt-1" style="color: #D96B43;">{{ ontrip_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Currently serving riders</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_drivers' %}?status=OFFLINE" class="text-decoration-none">
+                  <div class="p-3 rounded-4 bg-white border shadow-sm h-100">
+                    <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Offline</div>
+                    <div class="fs-2 fw-extrabold text-dark mt-1">{{ offline_count }}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">Off duty / paused</div>
+                  </div>
+                </a>
+              </div>
+            </div>
+
             <!-- Drivers Roster Card -->
             <div class="admin-drivers-card mb-4">
                 
                 <!-- Filter Bar, Search & Add Driver -->
-                <div class="p-4 border-bottom bg-white d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-                    <div>
-                        <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Verified Fleet Pilots</span>
-                        <h2 class="fs-5 fw-extrabold m-0 text-dark">Active Driver Partners ({{ total }})</h2>
+                <div class="p-4 border-bottom bg-white">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
+                        <div>
+                            <span class="small text-uppercase fw-bold d-block" style="color: #D96B43; letter-spacing: 0.08em;">Verified Fleet Pilots</span>
+                            <h2 class="fs-5 fw-extrabold m-0 text-dark">Active Driver Partners ({{ total }})</h2>
+                        </div>
+
+                        <!-- Search & Add Actions -->
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <form method="get" action="{% url 'admin_drivers' %}" class="d-flex gap-2">
+                                {% if current_status %}
+                                <input type="hidden" name="status" value="{{ current_status }}">
+                                {% endif %}
+                                <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search driver, license, phone..." style="width: 230px; border: 1.5px solid rgba(0,0,0,0.15);">
+                                <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
+                                    Search
+                                </button>
+                                {% if search_query %}
+                                    <a href="{% url 'admin_drivers' %}{% if current_status %}?status={{ current_status }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
+                                        <i class="bi bi-x-lg"></i>
+                                    </a>
+                                {% endif %}
+                            </form>
+
+                            <a href="{% url 'admin_create_driver' %}" class="btn btn-sm text-white rounded-pill px-3 py-2 fw-bold text-nowrap shadow-sm" style="background-color: #000000;">
+                                + Add Driver
+                            </a>
+                        </div>
                     </div>
 
-                    <!-- Filter Pills -->
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <a href="{% url 'admin_drivers' %}" class="filter-roster-btn {% if not current_status %}active{% endif %}">
+                    <!-- Single-Line Status Filter Pills -->
+                    <div class="d-flex flex-nowrap align-items-center gap-2 overflow-auto pb-1" style="scrollbar-width: thin;">
+                        <a href="{% url 'admin_drivers' %}" class="filter-roster-btn text-nowrap flex-shrink-0 {% if not current_status %}active{% endif %}">
                             All ({{ total }})
                         </a>
-                        <a href="{% url 'admin_drivers' %}?status=AVAILABLE" class="filter-roster-btn {% if current_status == 'AVAILABLE' %}active{% endif %}">
+                        <a href="{% url 'admin_drivers' %}?status=AVAILABLE" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'AVAILABLE' %}active{% endif %}">
                             Available ({{ available_count }})
                         </a>
-                        <a href="{% url 'admin_drivers' %}?status=ON_TRIP" class="filter-roster-btn {% if current_status == 'ON_TRIP' %}active{% endif %}">
+                        <a href="{% url 'admin_drivers' %}?status=ON_TRIP" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'ON_TRIP' %}active{% endif %}">
                             On Trip ({{ ontrip_count }})
                         </a>
-                        <a href="{% url 'admin_drivers' %}?status=OFFLINE" class="filter-roster-btn {% if current_status == 'OFFLINE' %}active{% endif %}">
+                        <a href="{% url 'admin_drivers' %}?status=OFFLINE" class="filter-roster-btn text-nowrap flex-shrink-0 {% if current_status == 'OFFLINE' %}active{% endif %}">
                             Offline ({{ offline_count }})
-                        </a>
-                    </div>
-
-                    <!-- Search & Add Actions -->
-                    <div class="d-flex align-items-center gap-2">
-                        <form method="get" action="{% url 'admin_drivers' %}" class="d-flex gap-2">
-                            {% if current_status %}
-                            <input type="hidden" name="status" value="{{ current_status }}">
-                            {% endif %}
-                            <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control form-control-sm py-2 px-3 rounded-pill" placeholder="Search driver, license, phone..." style="width: 230px; border: 1.5px solid rgba(0,0,0,0.15);">
-                            <button type="submit" class="btn btn-sm text-white rounded-pill px-3 fw-bold" style="background-color: #D96B43;">
-                                Search
-                            </button>
-                            {% if search_query %}
-                                <a href="{% url 'admin_drivers' %}{% if current_status %}?status={{ current_status }}{% endif %}" class="btn btn-sm btn-outline-dark rounded-pill px-2 d-flex align-items-center" title="Clear Search">
-                                    <i class="bi bi-x-lg"></i>
-                                </a>
-                            {% endif %}
-                        </form>
-
-                        <a href="{% url 'admin_create_driver' %}" class="btn btn-sm text-white rounded-pill px-3 py-2 fw-bold text-nowrap shadow-sm" style="background-color: #000000;">
-                            + Add Driver
                         </a>
                     </div>
                 </div>
 
                 <!-- Drivers Table -->
                 <div class="p-0 bg-white">
-                    <div class="table-responsive">
+                    <div class="table-responsive" style="padding-bottom: 3.5rem;">
                         <table class="table table-hover align-middle mb-0 w-100 responsive-card-table">
                             <thead style="background: #F8F9FA; border-bottom: 2px solid rgba(0,0,0,0.06);">
                                 <tr>
