@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from .models import AdminUser
 import random
 from admin_users.models import Driver, Booking
@@ -308,3 +308,16 @@ def admin_bookings(request, status_filter=None):
         'search_query': q,
         'admin_full_name': request.session.get('admin_full_name', 'Administrator'),
     })
+
+
+def admin_delete_booking(request, booking_id):
+    """Delete any booking from the admin bookings log."""
+    booking = get_object_or_404(Booking, id=booking_id)
+    if request.method == 'POST':
+        booking_ref = f"#BK-{booking.id}"
+        booking.delete()
+        messages.success(request, f"Booking {booking_ref} has been deleted.")
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+    if next_url:
+        return redirect(next_url)
+    return redirect('admin_bookings')
