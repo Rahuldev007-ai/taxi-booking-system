@@ -93,10 +93,7 @@ After running `python manage.py seed_data`, you can sign in with the following d
 ### Fleet Drivers Directory
 ![Fleet Drivers Directory](docs/screenshots/admin_drivers.png)
 
-### Taxis Fleet Directory
-![Taxis Fleet Directory](docs/screenshots/admin_taxis.png)
 
----
 
 ## Key Routes
 

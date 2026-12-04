@@ -226,7 +226,7 @@
                 <!-- Bookings Table -->
                 <div class="p-0 bg-white">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 w-100">
+                        <table class="table table-hover align-middle mb-0 w-100 responsive-card-table">
                             <thead style="background: #F8F9FA; border-bottom: 2px solid rgba(0,0,0,0.06);">
                                 <tr>
                                     <th class="ps-4 py-3 text-uppercase font-monospace text-muted small">Ref #</th>
@@ -244,24 +244,24 @@
                                 {% for b in bookings %}
                                 <tr>
                                     <!-- Ref # -->
-                                    <td class="ps-4 font-monospace fw-extrabold text-nowrap" style="color: #D96B43;">
+                                    <td class="ps-4 font-monospace fw-extrabold text-nowrap" style="color: #D96B43;" data-label="Ref #">
                                         #BK-{{ b.id }}
                                     </td>
 
                                     <!-- Customer Details -->
-                                    <td>
+                                    <td data-label="Customer">
                                         <div class="fw-bold text-dark fs-6">{{ b.user.name }}</div>
                                         <div class="text-muted small font-monospace">+91 {{ b.user.mobile }}</div>
                                     </td>
 
                                     <!-- Route Details -->
-                                    <td>
+                                    <td data-label="Route">
                                         <div class="fw-bold text-dark small">{{ b.get_pickup|truncatechars:36 }}</div>
                                         <div class="text-muted small">&rarr; {{ b.get_destination|truncatechars:36 }}</div>
                                     </td>
 
                                     <!-- Taxi Particulars -->
-                                    <td>
+                                    <td data-label="Assigned Taxi">
                                         <div><span class="badge bg-dark text-white fw-bold font-monospace">{{ b.taxi.number }}</span></div>
                                         <span class="badge font-monospace small mt-1" style="background:#FFF2EC; color:#D96B43; border: 1px solid #D96B43;">
                                             {{ b.taxi.get_type_display|default:b.taxi.type }}
@@ -269,19 +269,19 @@
                                     </td>
 
                                     <!-- Driver Particulars -->
-                                    <td>
+                                    <td data-label="Driver Pilot">
                                         <div class="fw-bold text-dark">{{ b.taxi.driver.name }}</div>
                                         <div class="text-muted small font-monospace">+91 {{ b.taxi.driver.mobile }}</div>
                                     </td>
 
                                     <!-- Guaranteed Fare -->
-                                    <td>
+                                    <td data-label="Fare Amount">
                                         <div class="fw-extrabold fs-6" style="color: #000000;">&#8377; {{ b.get_fare }}</div>
                                         <div class="text-muted small" style="font-size: 0.7rem;">{{ b.payment_method|default:"Pending" }}</div>
                                     </td>
 
                                     <!-- Status Badge -->
-                                    <td>
+                                    <td data-label="Trip Status">
                                         {% if b.status|lower == 'pending' %}
                                             <span class="admin-status-badge status-badge-pending">Pending</span>
                                         {% elif b.status|lower == 'approved' or b.status|lower == 'confirmed' %}
@@ -300,12 +300,12 @@
                                     </td>
 
                                     <!-- Date & Time -->
-                                    <td class="text-muted small font-monospace text-nowrap">
+                                    <td class="text-muted small font-monospace text-nowrap" data-label="Booking Date">
                                         {{ b.date|date:"d M Y, h:i A" }}
                                     </td>
 
                                     <!-- Unified Action Button Dropdown -->
-                                    <td class="pe-4 text-end">
+                                    <td class="pe-4 text-end" data-label="Actions">
                                         <div class="dropdown custom-action-dropdown d-inline-block">
                                             <button class="btn btn-sm btn-outline-dark dropdown-toggle rounded-pill px-3 py-1 fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                                 Actions
